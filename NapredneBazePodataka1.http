@@ -1,0 +1,6 @@
+@NapredneBazePodataka1_HostAddress = http://localhost:5007
+
+GET {{NapredneBazePodataka1_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
