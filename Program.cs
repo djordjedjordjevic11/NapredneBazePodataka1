@@ -37,6 +37,8 @@ builder.Services.AddControllers();
 
 builder.Services.AddScoped<UserRepository>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<SessionRepository>();
+
 
 // Swagger
 builder.Services.AddEndpointsApiExplorer();

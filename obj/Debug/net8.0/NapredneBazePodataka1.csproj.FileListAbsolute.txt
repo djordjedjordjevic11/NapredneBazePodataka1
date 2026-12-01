@@ -38,3 +38,4 @@ C:\Users\Lana\OneDrive\Desktop\NapredneBazePodataka1\obj\Debug\net8.0\refint\Nap
 C:\Users\Lana\OneDrive\Desktop\NapredneBazePodataka1\obj\Debug\net8.0\NapredneBazePodataka1.pdb
 C:\Users\Lana\OneDrive\Desktop\NapredneBazePodataka1\obj\Debug\net8.0\NapredneBazePodataka1.genruntimeconfig.cache
 C:\Users\Lana\OneDrive\Desktop\NapredneBazePodataka1\obj\Debug\net8.0\ref\NapredneBazePodataka1.dll
+C:\Users\Lana\OneDrive\Desktop\NapredneBazePodataka1\obj\Debug\net8.0\NapredneBazePodataka1.sourcelink.json

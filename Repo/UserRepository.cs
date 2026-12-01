@@ -53,4 +53,35 @@ public class UserRepository
 
         return user;
     }
+    public async Task<User?>GetByIdAsync(int id)
+    {
+        var enteries=await _database.HashGetAllAsync($"user:{id}");
+        if(enteries.Length==0) return null;
+
+        var data=enteries.ToDictionary(e=>e.Name.ToString(), e=>e.Value);
+
+        return new User
+        {
+            ID=id, 
+            Name=data["name"]!,
+            LastName=data["lastName"]!,
+            UserName=data["userName"]!,
+            PasswordHash=data["passwordHash"]!,
+            TotalPoints=(int)data.GetValueOrDefault("totalPoints"),
+            GamesPlayed=(int)data.GetValueOrDefault("gamesPlayed"),
+            CreatedAt=DateTimeOffset.FromUnixTimeSeconds((long)data.GetValueOrDefault("createdAt")).UtcDateTime
+        };
+    }
+    public async Task<User?> GetByUserNameAsync(string UserName)
+    {
+        var value=await _database.StringGetAsync($"user:username:{UserName.ToLowerInvariant()}");
+        if(value.IsNullOrEmpty)
+        {
+            return null;
+        }
+        else
+        {
+           return await GetByIdAsync((int)value);
+        }
+    }
 }

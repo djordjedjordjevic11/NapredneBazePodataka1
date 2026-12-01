@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("NapredneBazePodataka1")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+4aaeee79d3a465b6435119d1a6743ca215b1dc07")]
 [assembly: System.Reflection.AssemblyProductAttribute("NapredneBazePodataka1")]
 [assembly: System.Reflection.AssemblyTitleAttribute("NapredneBazePodataka1")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
