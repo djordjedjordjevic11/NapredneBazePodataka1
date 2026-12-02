@@ -4,6 +4,8 @@ using NapredneBazePodataka1.Services;
 
 namespace NapredneBazePodataka1.Controllers;
 
+[ApiController]
+[Route("api/[controller]")]
 public class UserController : ControllerBase
 {
     private readonly AuthService _authService;
@@ -68,6 +70,16 @@ public class UserController : ControllerBase
             user.GamesPlayed,
             user.CreatedAt
         });
+    }
+    [HttpPost("LogOut")]
+    public async Task<IActionResult>LogOut([FromHeader(Name ="X-Token")]string token)
+    {
+        if(string.IsNullOrEmpty(token))
+        {
+            return  Unauthorized();
+        }
+        await _authService.LogOutAsync(token);
+        return Ok("Uspesna odjava!");
     }
     private string? GetToken()
     {
