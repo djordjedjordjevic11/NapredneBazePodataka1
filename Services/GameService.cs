@@ -21,6 +21,10 @@ public class GameService
             Name=name.Trim(),
             Status="Waiting"
         };
-        return await _gameRepository.CreateAsync(game);
+        var createdGame= await _gameRepository.CreateAsync(game);
+        await _gameRepository.AddPlayerAsync(createdGame.ID, userId);
+
+        return createdGame;
     }
+    
 }

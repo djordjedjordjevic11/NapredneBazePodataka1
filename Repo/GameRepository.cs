@@ -23,6 +23,39 @@ public class GameRepository
             new("createdAt", new DateTimeOffset(game.CreateAt).ToUnixTimeSeconds())
         ];
         await _database.HashSetAsync($"game:{id}", entries);
+        await _database.SetAddAsync("games", id);
         return game;
+    }
+    public async Task AddPlayerAsync(int gameID, int userID)
+    {
+        await _database.SetAddAsync($"game:{gameID}:players", userID);
+    }
+    public async Task<long>GetPlayersCountAsync(int gameId)
+    {
+        return await _database.SetLengthAsync($"game:{gameId}:players");
+    }
+    public async Task<RedisValue[]>GetAllGamesIdsAsync()
+    {
+        return await _database.SetMembersAsync("games");
+    }
+    
+    public async Task<Game?>GetByIdAsync(int gameID)
+    {
+        var entries=await _database.HashGetAllAsync($"game:{gameID}");
+        if(entries.Length==0)
+        {
+            return null;
+        }
+        var game=new Game
+        {
+            ID=(int)entries.First(x=>x.Name=="id").Value,
+            CreatorID=(int)entries.First(x=>x.Name=="creatorID").Value,
+            Name=entries.First(x=>x.Name=="name").Value!,
+            Status=entries.First(x=>x.Name=="status").Value!,
+             CreateAt = DateTimeOffset.FromUnixTimeSeconds(
+            (long)entries.First(x => x.Name == "createdAt").Value).UtcDateTime
+        };
+        return game;
+
     }
 }
