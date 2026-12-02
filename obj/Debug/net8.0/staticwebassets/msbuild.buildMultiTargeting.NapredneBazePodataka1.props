@@ -1,3 +1,0 @@
-﻿<Project>
-  <Import Project="..\build\NapredneBazePodataka1.props" />
-</Project>
