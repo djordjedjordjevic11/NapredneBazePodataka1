@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using NapredneBazePodataka1.Services;
 
@@ -31,6 +32,28 @@ public class GameController:ControllerBase
         {
             var game=await _gameService.CreateGameAsync(user.ID, name);
             return Ok(game);
+        }
+        catch(Exception e)
+        {
+            return BadRequest(e.Message);
+        }
+    }
+    [HttpPost("JoinInGame")]
+    public async Task<ActionResult>JoinInGame([FromHeader(Name="X-Token")] string? token, int gameID)
+    {
+        if(string.IsNullOrEmpty(token))
+        {
+            return Unauthorized();
+        }
+        var user=await _authService.GetUserByTokenAsync(token);
+        if(user==null)
+        {
+            return Unauthorized();
+        }
+        try
+        {
+            await _gameService.JoinGameAsync(gameID, user.ID);
+            return Ok("Uspesno ste se pridruzili partiji!");    
         }
         catch(Exception e)
         {

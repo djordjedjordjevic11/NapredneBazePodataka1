@@ -6,5 +6,5 @@ public class Game
     public int CreatorID{get; set;}
     public string Name{get; set;}=string.Empty;
     public string Status{get; set;}="Waiting";
-    public DateTime CreateAt{get; set;}
+    public DateTime CreatedAt{get; set;}
 }

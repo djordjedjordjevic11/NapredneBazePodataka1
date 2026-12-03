@@ -6,21 +6,21 @@ public class GameRepository
     private readonly IDatabase _database;
     public GameRepository(IConnectionMultiplexer redis)
     {
-        _database=redis.GetDatabase();
+        _database = redis.GetDatabase();
     }
-    public async Task<Game>CreateAsync(Game game)
+    public async Task<Game> CreateAsync(Game game)
     {
-        var id=(int)await _database.StringIncrementAsync("game:id:seq");
-        game.ID=id;
-        game.CreateAt=DateTime.UtcNow;
-        game.Status="Waiting";
+        var id = (int)await _database.StringIncrementAsync("game:id:seq");
+        game.ID = id;
+        game.CreatedAt = DateTime.UtcNow;
+        game.Status = "Waiting";
 
         HashEntry[] entries = [
             new("id", game.ID),
             new("creatorID", game.CreatorID),
             new("name", game.Name),
             new("status", game.Status),
-            new("createdAt", new DateTimeOffset(game.CreateAt).ToUnixTimeSeconds())
+            new("createdAt", new DateTimeOffset(game.CreatedAt).ToUnixTimeSeconds())
         ];
         await _database.HashSetAsync($"game:{id}", entries);
         await _database.SetAddAsync("games", id);
@@ -30,32 +30,65 @@ public class GameRepository
     {
         await _database.SetAddAsync($"game:{gameID}:players", userID);
     }
-    public async Task<long>GetPlayersCountAsync(int gameId)
+    public async Task<long> GetPlayersCountAsync(int gameId)
     {
         return await _database.SetLengthAsync($"game:{gameId}:players");
     }
-    public async Task<RedisValue[]>GetAllGamesIdsAsync()
+    public async Task<RedisValue[]> GetAllGamesIdsAsync()
     {
         return await _database.SetMembersAsync("games");
     }
-    
-    public async Task<Game?>GetByIdAsync(int gameID)
+
+    public async Task<Game?> GetByIdAsync(int gameID)
     {
-        var entries=await _database.HashGetAllAsync($"game:{gameID}");
-        if(entries.Length==0)
+        var entries = await _database.HashGetAllAsync($"game:{gameID}");
+        if (entries.Length == 0)
         {
             return null;
         }
-        var game=new Game
+        var game = new Game
         {
-            ID=(int)entries.First(x=>x.Name=="id").Value,
-            CreatorID=(int)entries.First(x=>x.Name=="creatorID").Value,
-            Name=entries.First(x=>x.Name=="name").Value!,
-            Status=entries.First(x=>x.Name=="status").Value!,
-             CreateAt = DateTimeOffset.FromUnixTimeSeconds(
+            ID = (int)entries.First(x => x.Name == "id").Value,
+            CreatorID = (int)entries.First(x => x.Name == "creatorID").Value,
+            Name = entries.First(x => x.Name == "name").Value!,
+            Status = entries.First(x => x.Name == "status").Value!,
+            CreatedAt = DateTimeOffset.FromUnixTimeSeconds(
             (long)entries.First(x => x.Name == "createdAt").Value).UtcDateTime
         };
         return game;
 
+    }
+    public async Task<int> JoinGameAsync(int gameId, int userId)
+    {
+        string script = @"
+        if redis.call('EXISTS', KEYS[1])==0 then
+        return -1
+        end
+
+        if redis.call('HGET', KEYS[1], 'status')~='Waiting' then
+        return -2
+        end
+
+        if redis.call('SISMEMBER', KEYS[2], ARGV[1])==1 then
+        return 0
+        end
+
+        if redis.call('SCARD', KEYS[2])>=5 then
+        return -3
+
+        if redis.call('SADD', KEYS[2], ARGV[1])
+        return 1
+        ";
+        var result=await _database.ScriptEvaluateAsync(script, new RedisKey[]
+        {
+            $"game:{gameId}",
+            $"game:{gameId}:players"
+        },
+        new RedisValue[]
+        {
+            userId
+        });
+
+        return(int)result;
     }
 }
