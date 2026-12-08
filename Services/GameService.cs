@@ -1,13 +1,16 @@
 using NapredneBazePodataka1.Models;
+using System.Linq;
 
 namespace NapredneBazePodataka1.Services;
 
 public class GameService
 {
     private readonly GameRepository _gameRepository;
-    public GameService(GameRepository gameRepository)
+    private readonly AuthService _authService;
+    public GameService(GameRepository gameRepository, AuthService authService)
     {
         _gameRepository=gameRepository;
+        _authService=authService;
     }
     public async Task<Game> CreateGameAsync(int userId, string name)
     {
@@ -46,6 +49,34 @@ public class GameService
             throw new InvalidOperationException("Partija je puna!");
         }
 
+    }
+    public async Task<string> StartGameAsync(int gameID, int userID)
+    {
+        string latters="ABCDEFGHIJKLMNOPRSTUVZ";
+        Random random=new Random();
+        char letter=latters[random.Next(letter.Length)];
+
+        int result=await _gameRepository.StartGameAsync(gameID, letter);
+        if(result==-1)
+        {
+            throw new KeyNotFoundException("Partija ne postoji!");
+        }
+        if(result==-2)
+        {
+            throw new InvalidOperationException("Partija je vec pokrenuta");
+        }
+        if(result==-3)
+        {
+            throw new InvalidOperationException("Nema dovoljno igraca!");
+        }
+
+        var user=await _userRepository.GetByIdAsync(userID);
+        
+        return new StartGameResponseDTO
+        {
+            Letter=letter.ToString(),
+            StartedByUserName=user.UserName
+        };
     }
     
 }

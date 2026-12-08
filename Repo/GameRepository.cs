@@ -75,8 +75,9 @@ public class GameRepository
 
         if redis.call('SCARD', KEYS[2])>=5 then
         return -3
+        end
 
-        if redis.call('SADD', KEYS[2], ARGV[1])
+        redis.call('SADD', KEYS[2], ARGV[1]) 
         return 1
         ";
         var result=await _database.ScriptEvaluateAsync(script, new RedisKey[]
@@ -90,5 +91,40 @@ public class GameRepository
         });
 
         return(int)result;
+    }
+    public async Task<int> StartGameAsync(int gameID, string letter)
+    {
+        string script=@"
+        if redis.call('EXISTS', KEYS[1])==0 then
+        return -1
+        end
+
+        if redis.call('HGET', KEYS[1], 'status')~='Waiting' then
+        return -2
+        end
+
+        if redis.call('SCARD', KEYS[2])<2 then
+        return -3
+        end
+
+        redis.call('HSET', KEYS[1], 'status', 'Playing')
+        redis.call('HSET', KEYS[1], 'letter', ARGV[2])
+        redis.call('HSET', KEYS[1], 'startedBy', ARGV[1])
+
+        return 1
+        ";
+        var result=await _database.ScriptEvaluateAsync(
+            script, 
+            new RedisKey[]
+            {
+                $"game:{gameID}",
+                $"game:{gameID}:players"
+            },
+            new RedisValue[]
+            {
+                userID,
+                letter
+            });
+        return (int)result;
     }
 }
