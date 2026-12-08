@@ -1,5 +1,7 @@
 using NapredneBazePodataka1.Models;
 using System.Linq;
+using NapredneBazePodataka1.DTOs;
+using NapredneBazePodataka1.Repo;
 
 namespace NapredneBazePodataka1.Services;
 
@@ -7,10 +9,12 @@ public class GameService
 {
     private readonly GameRepository _gameRepository;
     private readonly AuthService _authService;
-    public GameService(GameRepository gameRepository, AuthService authService)
+    private readonly UserRepository _userRepository;
+    public GameService(GameRepository gameRepository, AuthService authService, UserRepository userRepository)
     {
         _gameRepository=gameRepository;
         _authService=authService;
+        _userRepository=userRepository;
     }
     public async Task<Game> CreateGameAsync(int userId, string name)
     {
@@ -50,13 +54,13 @@ public class GameService
         }
 
     }
-    public async Task<string> StartGameAsync(int gameID, int userID)
+    public async Task<StartGameResponseDTO> StartGameAsync(int gameID, int userID)
     {
-        string latters="ABCDEFGHIJKLMNOPRSTUVZ";
+        string letters="ABCDEFGHIJKLMNOPRSTUVZ";
         Random random=new Random();
-        char letter=latters[random.Next(letter.Length)];
+        char letter=letters[random.Next(letters.Length)];
 
-        int result=await _gameRepository.StartGameAsync(gameID, letter);
+        var result=await _gameRepository.StartGameAsync(gameID, userID, letter.ToString());
         if(result==-1)
         {
             throw new KeyNotFoundException("Partija ne postoji!");
@@ -71,11 +75,10 @@ public class GameService
         }
 
         var user=await _userRepository.GetByIdAsync(userID);
-        
         return new StartGameResponseDTO
         {
             Letter=letter.ToString(),
-            StartedByUserName=user.UserName
+            StartedByUserName=user!.UserName
         };
     }
     

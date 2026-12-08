@@ -59,5 +59,29 @@ public class GameController:ControllerBase
         {
             return BadRequest(e.Message);
         }
+    }   
+    [HttpPost("StartGame")]
+    public async Task<ActionResult>StartGame([FromHeader(Name="X-Token")] string? token, int gameID)
+    {
+        if(string.IsNullOrEmpty(token))
+        {
+            return Unauthorized();
+        }
+        
+        var user=await _authService.GetUserByTokenAsync(token);
+        
+        if(user==null)
+        {
+            return Unauthorized();
+        }
+        try
+        {
+            await _gameService.StartGameAsync(gameID, user.ID);
+            return Ok("Usepsno pokrenuta igra!");
+        }
+        catch(Exception e)
+        {
+            return BadRequest(e.Message);
+        }
     }
 }

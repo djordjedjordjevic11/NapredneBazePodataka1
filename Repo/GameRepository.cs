@@ -92,7 +92,7 @@ public class GameRepository
 
         return(int)result;
     }
-    public async Task<int> StartGameAsync(int gameID, string letter)
+    public async Task<int> StartGameAsync(int gameID,int userID, string letter)
     {
         string script=@"
         if redis.call('EXISTS', KEYS[1])==0 then
