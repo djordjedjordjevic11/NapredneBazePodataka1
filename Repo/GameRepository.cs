@@ -127,4 +127,8 @@ public class GameRepository
             });
         return (int)result;
     }
+    public async Task<bool>IsPlayerInGameAsync(int gameID, int userID)
+    {
+        return await _database.SetContainsAsync($"game:{gameID}:players", userID);
+    }
 }
