@@ -40,7 +40,7 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<SessionRepository>();
 builder.Services.AddScoped<GameService>();
 builder.Services.AddScoped<GameRepository>();
-
+builder.Services.AddScoped<PlayerAnswerRepository>();
 
 // Swagger
 builder.Services.AddEndpointsApiExplorer();
