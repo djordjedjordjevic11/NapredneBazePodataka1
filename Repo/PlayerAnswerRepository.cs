@@ -11,7 +11,7 @@ public class PlayerAnswerRepository
     {
         _database=redis.GetDatabase();
     }
-    public async Task<bool>SaveAsync(PlayerAnswers answer)
+    public async Task<int>SaveAsync(PlayerAnswers answer)
     {
         string gameKey=$"game:{answer.GameID}";
         string answersKey=$"game:{answer.GameID}:answers";
@@ -19,6 +19,10 @@ public class PlayerAnswerRepository
         string value=JsonSerializer.Serialize(answer);
 
         string script=@"
+            if redis.call('EXISTS', KEYS[1])==0 then
+               return -2
+            end 
+            
             if redis.call('HGET', KEYS[1], 'status')~='Playing' then
                return 0
             end
@@ -42,6 +46,56 @@ public class PlayerAnswerRepository
             answer.UserID,
             value
         });
-        return (int)result==1;
+        return (int)result;
     }
+    public async Task<List<PlayerAnswers>> GetAllByGameAsync(int gameID)
+    {
+        string key=$"game:{gameID}:answers";
+        var entries=await _database.HashGetAllAsync(key);
+        List<PlayerAnswers> answers=new List<PlayerAnswers>();
+        foreach(var entry in entries)
+        {
+            var answer=JsonSerializer.Deserialize<PlayerAnswers>(entry.Value!);
+            if(answer!=null)
+            {
+                answers.Add(answer);
+            }
+        }
+        return answers;
+    }
+    public async Task<int> StopGameAsync(int gameID, int userID)
+    {
+        string script=@"
+           if redis.call('EXISTS', KEYS[1])==0 then
+             return -1
+           end
+
+           if redis.call('HGET', KEYS[1], 'status')~='Playing' then
+              return -2
+            end
+
+            if redis.call('SISMEMBER', KEYS[2], ARGV[1])==0 then
+              return -3
+            end
+
+            redis.call('HSET', KEYS[1], 'status', 'Finished')
+            redis.call('HSET', KEYS[1], 'stoppedBy', ARGV[1])
+
+            return 1
+        ";
+
+        var result=await _database.ScriptEvaluateAsync(
+            script,
+            new RedisKey[]
+            {
+                $"game:{gameID}",
+                $"game:{gameID}:players"
+            },
+            new RedisValue[]
+            {
+                userID
+            });
+        return (int)result;
+    }
+
 }
