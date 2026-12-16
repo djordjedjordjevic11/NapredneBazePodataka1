@@ -1,7 +1,7 @@
 using NapredneBazePodataka1.Models;
 using NapredneBazePodataka1.Repo;
 
-namespace NapredneBazePodataka.Services;
+namespace NapredneBazePodataka1.Services;
 
 public class PlayerAnswerService
 {

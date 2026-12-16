@@ -8,78 +8,97 @@ namespace NapredneBazePodataka1.Services;
 public class GameService
 {
     private readonly GameRepository _gameRepository;
-    private readonly AuthService _authService;
     private readonly UserRepository _userRepository;
-    public GameService(GameRepository gameRepository, AuthService authService, UserRepository userRepository)
+    public GameService(GameRepository gameRepository, UserRepository userRepository)
     {
-        _gameRepository=gameRepository;
-        _authService=authService;
-        _userRepository=userRepository;
+        _gameRepository = gameRepository;
+        _userRepository = userRepository;
     }
     public async Task<Game> CreateGameAsync(int userId, string name)
     {
-        if(string.IsNullOrEmpty(name))
+        if (string.IsNullOrEmpty(name))
         {
             throw new ArgumentException("Morate uneti naziv partije");
         }
-        var game=new Game
+        var game = new Game
         {
-            CreatorID=userId,
-            Name=name.Trim(),
-            Status="Waiting"
+            CreatorID = userId,
+            Name = name.Trim(),
+            Status = "Waiting"
         };
-        var createdGame= await _gameRepository.CreateAsync(game);
+        var createdGame = await _gameRepository.CreateAsync(game);
         await _gameRepository.AddPlayerAsync(createdGame.ID, userId);
 
         return createdGame;
     }
     public async Task JoinGameAsync(int gameId, int userId)
     {
-        var result=await _gameRepository.JoinGameAsync(gameId, userId);
-        if(result==-1)
+        var result = await _gameRepository.JoinGameAsync(gameId, userId);
+        if (result == -1)
         {
             throw new KeyNotFoundException("Partija ne postoji!");
         }
-        if(result==-2)
+        if (result == -2)
         {
-            throw new InvalidOperationException("Partija jos nije otvorena!");
+            throw new InvalidOperationException("Partija je pocela!");
         }
-        if(result==0)
+        if (result == 0)
         {
             throw new InvalidOperationException("Vec ste prikljuceni ovoj partiji!");
         }
-        if(result==-3)
+        if (result == -3)
         {
             throw new InvalidOperationException("Partija je puna!");
         }
 
     }
+
     public async Task<StartGameResponseDTO> StartGameAsync(int gameID, int userID)
     {
-        string letters="ABCDEFGHIJKLMNOPRSTUVZ";
-        Random random=new Random();
-        char letter=letters[random.Next(letters.Length)];
+        string letters = "ABCDEFGHIJKLMNOPRSTUVZ";
+        List<char> availableLetters = letters.ToList();
 
-        var result=await _gameRepository.StartGameAsync(gameID, userID, letter.ToString());
-        if(result==-1)
+        Random random = new Random();
+
+        while (availableLetters.Count > 0)
         {
-            throw new KeyNotFoundException("Partija ne postoji!");
-        }
-        if(result==-2)
-        {
-            throw new InvalidOperationException("Partija je vec pokrenuta");
-        }
-        if(result==-3)
-        {
-            throw new InvalidOperationException("Nema dovoljno igraca!");
+            int index = random.Next(availableLetters.Count);
+            char letter = availableLetters[index];
+
+            availableLetters.RemoveAt(index);
+
+            var result = await _gameRepository.StartGameAsync(
+                gameID, userID, letter.ToString());
+
+            if (result == -5)
+            {
+                continue;
+            }
+
+            if (result == -1)
+                throw new KeyNotFoundException("Partija ne postoji!");
+
+            if (result == -2)
+                throw new InvalidOperationException("Partija je vec pokrenuta!");
+
+            if (result == -3)
+                throw new InvalidOperationException("Nema dovoljno igraca!");
+
+            if (result == -4)
+                throw new InvalidOperationException("Niste clan ove partije!");
+
+            if (result == 1)
+            {
+                var user = await _userRepository.GetByIdAsync(userID);
+
+                return new StartGameResponseDTO
+                {
+                    Letter = letter.ToString(),
+                    StartedByUserName = user!.UserName
+                };
+            }
         }
 
-        var user=await _userRepository.GetByIdAsync(userID);
-        return new StartGameResponseDTO
-        {
-            Letter=letter.ToString(),
-            StartedByUserName=user!.UserName
-        };
+        throw new InvalidOperationException("Sva slova su vec iskoriscena!");
     }
-    
 }

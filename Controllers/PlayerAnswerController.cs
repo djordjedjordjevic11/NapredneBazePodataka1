@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using NapredneBazePodataka.Services;
-using NapredneBazePodataka1.Models;
 using NapredneBazePodataka1.Services;
+using NapredneBazePodataka1.Models;
 
 namespace NapredneBazePodataka1.Controllers;
 

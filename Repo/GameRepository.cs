@@ -1,5 +1,5 @@
+namespace NapredneBazePodataka1.Repo;
 using NapredneBazePodataka1.Models;
-using NapredneBazePodataka1.Repo;
 using StackExchange.Redis;
 public class GameRepository
 {
@@ -107,9 +107,18 @@ public class GameRepository
         return -3
         end
 
+        if redis.call('SISMEMBER', KEYS[2], ARGV[1])==0 then
+          return -4
+        end
+         
+        if redis.call('SISMEMBER', KEYS[3], ARGV[2])==1 then
+           return -5
+        end
+
         redis.call('HSET', KEYS[1], 'status', 'Playing')
         redis.call('HSET', KEYS[1], 'letter', ARGV[2])
         redis.call('HSET', KEYS[1], 'startedBy', ARGV[1])
+        redis.call('SADD', KEYS[3], ARGV[2])
 
         return 1
         ";
@@ -118,7 +127,8 @@ public class GameRepository
             new RedisKey[]
             {
                 $"game:{gameID}",
-                $"game:{gameID}:players"
+                $"game:{gameID}:players",
+                $"game:{gameID}:letters"
             },
             new RedisValue[]
             {
@@ -130,5 +140,19 @@ public class GameRepository
     public async Task<bool>IsPlayerInGameAsync(int gameID, int userID)
     {
         return await _database.SetContainsAsync($"game:{gameID}:players", userID);
+    }
+    public async Task NextRoundAsync(int gameID, string letter)
+    {
+        await _database.KeyDeleteAsync($"game:{gameID}:answers");
+        await _database.SetAddAsync($"game:{gameID}:letters", letter);
+        await _database.HashSetAsync($"game:{gameID}", new HashEntry[]
+        {
+            new("status", "Playing"),
+            new("letter", letter)
+        });
+    }
+    public async Task FinishAsync(int gameID)
+    {
+        await _database.HashSetAsync($"game:{gameID}", "status", "Finished");
     }
 }
