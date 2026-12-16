@@ -41,7 +41,9 @@ builder.Services.AddScoped<SessionRepository>();
 builder.Services.AddScoped<GameService>();
 builder.Services.AddScoped<GameRepository>();
 builder.Services.AddScoped<PlayerAnswerRepository>();
-
+builder.Services.AddScoped<PlayerAnswerService>();
+builder.Services.AddScoped<CategoryRepository>();
+builder.Services.AddScoped<CategoryService>();
 // Swagger
 builder.Services.AddEndpointsApiExplorer();
 
