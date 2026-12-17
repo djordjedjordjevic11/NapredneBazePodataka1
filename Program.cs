@@ -36,6 +36,7 @@ builder.Services.AddCors(options =>
 builder.Services.AddControllers();
 
 builder.Services.AddScoped<UserRepository>();
+
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<SessionRepository>();
 builder.Services.AddScoped<GameService>();
@@ -44,7 +45,8 @@ builder.Services.AddScoped<PlayerAnswerRepository>();
 builder.Services.AddScoped<PlayerAnswerService>();
 builder.Services.AddScoped<CategoryRepository>();
 builder.Services.AddScoped<CategoryService>();
-builder.Services.AddScoped<GameRoundRepositry>();
+builder.Services.AddScoped<GameRoundRepository>();
+builder.Services.AddScoped<GameRoundService>();
 // Swagger
 builder.Services.AddEndpointsApiExplorer();
 

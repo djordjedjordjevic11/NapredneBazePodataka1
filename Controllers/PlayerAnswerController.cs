@@ -39,8 +39,17 @@ public class PlayerAnswerController:ControllerBase
         }
     }
     [HttpGet("GetAllAnswers/{gameID}/{roundID}")]
-    public async Task<IActionResult> GetAllAnswers(int gameID, int roundID)
+    public async Task<IActionResult> GetAllAnswers([FromHeader(Name="X-Token")]string? token, int gameID, int roundID)
     {
+        if(string.IsNullOrEmpty(token))
+        {
+            return Unauthorized();
+        }
+        var user=await _authService.GetUserByTokenAsync(token);
+        if(user==null)
+        {
+            return Unauthorized();
+        }
         try
         {
             var answers=await _playerAnswerService.GetAllAnswersAsync(gameID, roundID);

@@ -9,10 +9,12 @@ public class GameRoundController:ControllerBase
 {
     private readonly GameRoundService _gameRoundService;
     private readonly AuthService _authService;
-    public GameRoundController(GameRoundService gameRoundService, AuthService authService)
+    private readonly GameService _gameService;
+    public GameRoundController(GameRoundService gameRoundService, AuthService authService, GameService gameService)
     {
         _gameRoundService=gameRoundService;
         _authService=authService;
+        _gameService=gameService;
     }
     [HttpGet("GetRounds/{gameID}")]
     public async Task<IActionResult> GetRounds([FromHeader(Name ="X-Token")]string? token, int gameID)
@@ -25,6 +27,11 @@ public class GameRoundController:ControllerBase
         if(user==null)
         {
             return Unauthorized();
+        }
+        bool isPlayer=await _gameService.IsPlayerInGameAsync(gameID, user.ID);
+        if(!isPlayer)
+        {
+            return BadRequest("Niste clan partije!");
         }
         try
         {
@@ -48,6 +55,13 @@ public class GameRoundController:ControllerBase
         {
             return Unauthorized();
         }
+
+        bool isPlayer=await _gameService.IsPlayerInGameAsync(gameID, user.ID);
+        if(!isPlayer)
+        {
+            return BadRequest("Niste clan partije!");
+        }
+
         try
         {
             var round=await _gameRoundService.GetByNumberAsync(gameID, roundNumber);
@@ -74,6 +88,13 @@ public class GameRoundController:ControllerBase
         {
             return Unauthorized();
         }
+        
+        bool isPlayer=await _gameService.IsPlayerInGameAsync(gameID, user.ID);
+        if(!isPlayer)
+        {
+            return BadRequest("Niste clan partije!");
+        }
+
         try
         {
             var round=await _gameRoundService.CreateNextRoundAsync(gameID);

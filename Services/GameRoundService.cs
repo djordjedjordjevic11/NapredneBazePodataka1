@@ -28,7 +28,7 @@ public class GameRoundService
     {
         return await _gameRoundRepository.GetRoundsAsync(gameID);
     }
-    
+
     public async Task<GameRound> CreateNextRoundAsync(int gameID)
     {
         string letters = "ABCDEFGHIJKLMNOPRSTUVZ";
@@ -51,21 +51,32 @@ public class GameRoundService
                 continue;
 
             if (result == -2)
-                throw new InvalidOperationException(
-                    "Prethodna runda nije zavrsena!");
+                throw new InvalidOperationException("Prethodna runda nije zavrsena!");
 
-            return new GameRound
+            if (result == -4)
             {
-                RoundID = result,
-                GameID = gameID,
-                RoundNumber = result,
-                Letter = letter.ToString(),
-                Status = "Playing",
-                StartedAt = DateTime.UtcNow
-            };
+                throw new KeyNotFoundException("Parija ne postoji!");
+            }
+            if (result == -5)
+            {
+                throw new InvalidOperationException("Parija nije aktivna!");
+            }
+
+            if (result > 0)
+            {
+                return new GameRound
+                {
+                    RoundID = result,
+                    GameID = gameID,
+                    RoundNumber = result,
+                    Letter = letter.ToString(),
+                    Status = "Playing",
+                    StartedAt = DateTime.UtcNow
+                };
+            }
         }
 
-        throw new InvalidOperationException(
-            "Sva slova su vec iskoriscena!");
+        throw new InvalidOperationException("Sva slova su vec iskoriscena!");
     }
+
 }

@@ -11,12 +11,12 @@ public class GameRoundRepository
         _database = redis.GetDatabase();
     }
     public async Task<GameRound> CreateRoundAsync(GameRound round)
-{
-    var roundKey = $"game:{round.GameID}:round:{round.RoundNumber}";
-    var roundsKey = $"game:{round.GameID}:rounds";
-    var usedLettersKey = $"game:{round.GameID}:usedLetters";
+    {
+        var roundKey = $"game:{round.GameID}:round:{round.RoundNumber}";
+        var roundsKey = $"game:{round.GameID}:rounds";
+        var usedLettersKey = $"game:{round.GameID}:usedLetters";
 
-    string script = @"
+        string script = @"
         if redis.call('EXISTS', KEYS[1]) == 1 then
             return -1
         end
@@ -40,32 +40,32 @@ public class GameRoundRepository
         return 1
     ";
 
-    var result = (int)await _database.ScriptEvaluateAsync(
-        script,
-        new RedisKey[]
-        {
+        var result = (int)await _database.ScriptEvaluateAsync(
+            script,
+            new RedisKey[]
+            {
             roundKey,
             roundsKey,
             usedLettersKey
-        },
-        new RedisValue[]
-        {
+            },
+            new RedisValue[]
+            {
             round.Letter,
             round.RoundID,
             round.GameID,
             round.RoundNumber,
             round.Status,
             round.StartedAt.ToString("O")
-        });
+            });
 
-    if (result == -1)
-        throw new InvalidOperationException("Runda već postoji!");
+        if (result == -1)
+            throw new InvalidOperationException("Runda već postoji!");
 
-    if (result == -2)
-        throw new InvalidOperationException("Ovo slovo je već korišćeno!");
+        if (result == -2)
+            throw new InvalidOperationException("Ovo slovo je već korišćeno!");
 
-    return round;
-}
+        return round;
+    }
     public async Task<GameRound?> GetByNumberAsync(int gameID, int roundNumber)
     {
         var roundKey = $"game:{gameID}:round:{roundNumber}";
@@ -87,10 +87,10 @@ public class GameRoundRepository
 
     }
     public async Task<bool> FinishRoundAsync(int gameID, int roundNumber)
-{
-    var roundKey = $"game:{gameID}:round:{roundNumber}";
+    {
+        var roundKey = $"game:{gameID}:round:{roundNumber}";
 
-    string script = @"
+        string script = @"
         if redis.call('EXISTS', KEYS[1]) == 0 then
             return 0
         end
@@ -108,16 +108,16 @@ public class GameRoundRepository
         return 1
     ";
 
-    var result = await _database.ScriptEvaluateAsync(
-        script,
-        new RedisKey[] { roundKey },
-        new RedisValue[]
-        {
+        var result = await _database.ScriptEvaluateAsync(
+            script,
+            new RedisKey[] { roundKey },
+            new RedisValue[]
+            {
             DateTime.UtcNow.ToString("O")
-        });
+            });
 
-    return (int)result == 1;
-}
+        return (int)result == 1;
+    }
     public async Task<List<GameRound>> GetRoundsAsync(int gameID)
     {
         var roundKey = $"game:{gameID}:rounds";
@@ -134,15 +134,29 @@ public class GameRoundRepository
         }
         return rounds;
     }
-   public async Task<int> TryCreateNextRound(int gameID, string letter)
-{
-    string script = @"
+    public async Task<int> TryCreateNextRound(int gameID, string letter)
+    {
+        string script = @"
+        -- Provera da li partija postoji
+        if redis.call('EXISTS', KEYS[3]) == 0 then
+            return -4
+        end
+
+        -- Provera statusa partije
+        local gameStatus = redis.call('HGET', KEYS[3], 'status')
+
+        if gameStatus ~= 'Playing' then
+            return -5
+        end
+
+        -- Provera da li postoje prethodne runde
         local roundCount = redis.call('LLEN', KEYS[1])
 
         if roundCount == 0 then
             return -2
         end
 
+        -- Prethodna runda mora biti završena
         local previousRoundKey = ARGV[2] .. roundCount
         local previousStatus = redis.call('HGET', previousRoundKey, 'status')
 
@@ -150,6 +164,7 @@ public class GameRoundRepository
             return -2
         end
 
+        -- Provera da li je slovo već korišćeno
         if redis.call('SISMEMBER', KEYS[2], ARGV[1]) == 1 then
             return -3
         end
@@ -172,21 +187,22 @@ public class GameRoundRepository
         return roundNumber
     ";
 
-    var result = await _database.ScriptEvaluateAsync(
-        script,
-        new RedisKey[]
-        {
+        var result = await _database.ScriptEvaluateAsync(
+            script,
+            new RedisKey[]
+            {
             $"game:{gameID}:rounds",
-            $"game:{gameID}:usedLetters"
-        },
-        new RedisValue[]
-        {
+            $"game:{gameID}:usedLetters",
+            $"game:{gameID}"
+            },
+            new RedisValue[]
+            {
             letter,
             $"game:{gameID}:round:",
             gameID,
             DateTime.UtcNow.ToString("O")
-        });
+            });
 
-    return (int)result;
-}
+        return (int)result;
+    }
 }

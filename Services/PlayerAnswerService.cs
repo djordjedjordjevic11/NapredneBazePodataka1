@@ -10,13 +10,13 @@ public class PlayerAnswerService
     private readonly PlayerAnswerRepository _playerAnswerRepository;
     private readonly GameRepository _gameRepository;
     private readonly CategoryRepository _categoryRepository;
-    private readonly GameRoundRepositry _gameRoundRepository;
+    private readonly GameRoundRepository _gameRoundRepository;
 
     public PlayerAnswerService(
         PlayerAnswerRepository playerAnswerRepository,
         GameRepository gameRepository,
         CategoryRepository categoryRepository,
-        GameRoundRepositry gameRoundRepository)
+        GameRoundRepository gameRoundRepository)
     {
         _playerAnswerRepository = playerAnswerRepository;
         _gameRepository = gameRepository;

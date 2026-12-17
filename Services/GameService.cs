@@ -9,12 +9,14 @@ public class GameService
 {
     private readonly GameRepository _gameRepository;
     private readonly UserRepository _userRepository;
-    private readonly GameRoundService _gameRoundService;
-    public GameService(GameRepository gameRepository, UserRepository userRepository, GameRoundService gameRoundService)
+    public GameService(GameRepository gameRepository, UserRepository userRepository)
     {
         _gameRepository = gameRepository;
         _userRepository = userRepository;
-        _gameRoundService=gameRoundService;
+    }
+    public async Task<bool> IsPlayerInGameAsync(int gameID, int userID)
+    {
+        return await _gameRepository.IsPlayerInGameAsync(gameID, userID);
     }
     public async Task<Game> CreateGameAsync(int userId, string name)
     {
@@ -91,17 +93,7 @@ public class GameService
 
             if (result == 1)
             {
-                var round=new GameRound
-                {
-                    RoundID=1,
-                    GameID=gameID,
-                    RoundNumber=1,
-                    Letter=letter.ToString(),
-                    Status="Playing",
-                    StartedAt=DateTime.UtcNow
-                };
-                await _gameRoundService.CreateRoundAsync(round);
-                
+
                 var user = await _userRepository.GetByIdAsync(userID);
 
                 return new StartGameResponseDTO
@@ -109,6 +101,10 @@ public class GameService
                     Letter = letter.ToString(),
                     StartedByUserName = user!.UserName
                 };
+            }
+            if(result==-6)
+            {
+                throw new InvalidOperationException("Prva runda vec postoji!");
             }
         }
 

@@ -1,4 +1,5 @@
 namespace NapredneBazePodataka1.Repo;
+
 using NapredneBazePodataka1.Models;
 using StackExchange.Redis;
 public class GameRepository
@@ -80,7 +81,7 @@ public class GameRepository
         redis.call('SADD', KEYS[2], ARGV[1]) 
         return 1
         ";
-        var result=await _database.ScriptEvaluateAsync(script, new RedisKey[]
+        var result = await _database.ScriptEvaluateAsync(script, new RedisKey[]
         {
             $"game:{gameId}",
             $"game:{gameId}:players"
@@ -90,53 +91,89 @@ public class GameRepository
             userId
         });
 
-        return(int)result;
+        return (int)result;
     }
-    public async Task<int> StartGameAsync(int gameID,int userID, string letter)
+
+    public async Task<int> StartGameAsync(int gameID, int userID, string letter)
     {
-        string script=@"
-        if redis.call('EXISTS', KEYS[1])==0 then
-        return -1
+        string script = @"
+        -- Provera postojanja partije
+        if redis.call('EXISTS', KEYS[1]) == 0 then
+            return -1
         end
 
-        if redis.call('HGET', KEYS[1], 'status')~='Waiting' then
-        return -2
+        -- Provera statusa partije
+        if redis.call('HGET', KEYS[1], 'status') ~= 'Waiting' then
+            return -2
         end
 
-        if redis.call('SCARD', KEYS[2])<2 then
-        return -3
+        -- Provera broja igraca
+        if redis.call('SCARD', KEYS[2]) < 2 then
+            return -3
         end
 
-        if redis.call('SISMEMBER', KEYS[2], ARGV[1])==0 then
-          return -4
-        end
-         
-        if redis.call('SISMEMBER', KEYS[3], ARGV[2])==1 then
-           return -5
+        -- Provera clanstva
+        if redis.call('SISMEMBER', KEYS[2], ARGV[1]) == 0 then
+            return -4
         end
 
-        redis.call('HSET', KEYS[1], 'status', 'Playing')
-        redis.call('HSET', KEYS[1], 'letter', ARGV[2])
-        redis.call('HSET', KEYS[1], 'startedBy', ARGV[1])
+        -- Provera koriscenog slova
+        if redis.call('SISMEMBER', KEYS[3], ARGV[2]) == 1 then
+            return -5
+        end
+
+        -- Provera da prva runda vec ne postoji
+        if redis.call('EXISTS', KEYS[5]) == 1 then
+            return -6
+        end
+
+        -- Kreiranje prve runde
+        redis.call('HSET', KEYS[5],
+            'roundID', 1,
+            'gameID', ARGV[3],
+            'roundNumber', 1,
+            'letter', ARGV[2],
+            'status', 'Playing',
+            'startedAt', ARGV[4],
+            'finishedAt', '')
+
+        -- Dodavanje prve runde u listu
+        redis.call('RPUSH', KEYS[4], 1)
+
+        -- Evidentiranje iskoriscenog slova
+        redis.call('SADD', KEYS[3], ARGV[2])
+
+        -- Pokretanje partije
+        redis.call('HSET', KEYS[1],
+            'status', 'Playing',
+            'letter', ARGV[2],
+            'startedBy', ARGV[1])
 
         return 1
-        ";
-        var result=await _database.ScriptEvaluateAsync(
-            script, 
+    ";
+
+        var result = await _database.ScriptEvaluateAsync(
+            script,
             new RedisKey[]
             {
-                $"game:{gameID}",
-                $"game:{gameID}:players",
-                $"game:{gameID}:usedLetters"
+            $"game:{gameID}",
+            $"game:{gameID}:players",
+            $"game:{gameID}:usedLetters",
+            $"game:{gameID}:rounds",
+            $"game:{gameID}:round:1"
             },
             new RedisValue[]
             {
-                userID,
-                letter
+            userID,
+            letter,
+            gameID,
+            DateTime.UtcNow.ToString("O")
             });
+
         return (int)result;
     }
-    public async Task<bool>IsPlayerInGameAsync(int gameID, int userID)
+
+    public async Task<bool> IsPlayerInGameAsync(int gameID, int userID)
     {
         return await _database.SetContainsAsync($"game:{gameID}:players", userID);
     }
