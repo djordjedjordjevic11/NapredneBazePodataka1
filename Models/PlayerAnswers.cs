@@ -4,6 +4,7 @@ public class PlayerAnswers
 {
     public int GameID{get; set;}
     public int UserID{get; set;}
+    public int RoundID{get; set;}
   
     public string Country{get; set;}=string.Empty;
     public string City{get; set;}=string.Empty;

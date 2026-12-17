@@ -118,7 +118,6 @@ public class GameRepository
         redis.call('HSET', KEYS[1], 'status', 'Playing')
         redis.call('HSET', KEYS[1], 'letter', ARGV[2])
         redis.call('HSET', KEYS[1], 'startedBy', ARGV[1])
-        redis.call('SADD', KEYS[3], ARGV[2])
 
         return 1
         ";
@@ -128,7 +127,7 @@ public class GameRepository
             {
                 $"game:{gameID}",
                 $"game:{gameID}:players",
-                $"game:{gameID}:letters"
+                $"game:{gameID}:usedLetters"
             },
             new RedisValue[]
             {

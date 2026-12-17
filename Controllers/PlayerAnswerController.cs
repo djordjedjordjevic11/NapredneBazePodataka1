@@ -38,12 +38,12 @@ public class PlayerAnswerController:ControllerBase
             return BadRequest(e.Message);
         }
     }
-    [HttpGet("GetAllAnswers/{gameID}")]
-    public async Task<IActionResult> GetAllAnswers(int gameID)
+    [HttpGet("GetAllAnswers/{gameID}/{roundID}")]
+    public async Task<IActionResult> GetAllAnswers(int gameID, int roundID)
     {
         try
         {
-            var answers=await _playerAnswerService.GetAllAnswersAsync(gameID);
+            var answers=await _playerAnswerService.GetAllAnswersAsync(gameID, roundID);
             return Ok(answers);
         }
         catch(KeyNotFoundException e)
@@ -55,8 +55,8 @@ public class PlayerAnswerController:ControllerBase
             return BadRequest(y.Message);
         }
     }
-    [HttpPost("StopGame/{gameID}")]
-    public async Task<IActionResult>StopGame([FromHeader(Name="X-Token")]string?token, int gameID)
+    [HttpPost("StopGame/{gameID}/{roundID}")]
+    public async Task<IActionResult>StopGame([FromHeader(Name="X-Token")]string?token, int gameID, int roundID)
     {
         if(string.IsNullOrEmpty(token))
         {
@@ -69,7 +69,7 @@ public class PlayerAnswerController:ControllerBase
         }
         try
         {
-            await _playerAnswerService.StopGameAsync(gameID, user.ID);
+            await _playerAnswerService.StopRoundAsync(gameID, roundID, user.ID);
             return Ok("Zaustavljena igra!");
         }
         catch(InvalidOperationException e)

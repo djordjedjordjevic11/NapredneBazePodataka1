@@ -44,6 +44,7 @@ builder.Services.AddScoped<PlayerAnswerRepository>();
 builder.Services.AddScoped<PlayerAnswerService>();
 builder.Services.AddScoped<CategoryRepository>();
 builder.Services.AddScoped<CategoryService>();
+builder.Services.AddScoped<GameRoundRepositry>();
 // Swagger
 builder.Services.AddEndpointsApiExplorer();
 

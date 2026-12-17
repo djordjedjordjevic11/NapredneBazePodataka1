@@ -9,10 +9,12 @@ public class GameService
 {
     private readonly GameRepository _gameRepository;
     private readonly UserRepository _userRepository;
-    public GameService(GameRepository gameRepository, UserRepository userRepository)
+    private readonly GameRoundService _gameRoundService;
+    public GameService(GameRepository gameRepository, UserRepository userRepository, GameRoundService gameRoundService)
     {
         _gameRepository = gameRepository;
         _userRepository = userRepository;
+        _gameRoundService=gameRoundService;
     }
     public async Task<Game> CreateGameAsync(int userId, string name)
     {
@@ -89,6 +91,17 @@ public class GameService
 
             if (result == 1)
             {
+                var round=new GameRound
+                {
+                    RoundID=1,
+                    GameID=gameID,
+                    RoundNumber=1,
+                    Letter=letter.ToString(),
+                    Status="Playing",
+                    StartedAt=DateTime.UtcNow
+                };
+                await _gameRoundService.CreateRoundAsync(round);
+                
                 var user = await _userRepository.GetByIdAsync(userID);
 
                 return new StartGameResponseDTO
