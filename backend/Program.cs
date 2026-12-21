@@ -58,8 +58,18 @@ builder.Services.AddSwaggerGen(c =>
         Version = "1.0"
     });
 });
-
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AngularPolicy", policy =>
+    {
+        policy.WithOrigins("http://localhost:4200")
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
 var app = builder.Build();
+
+app.UseCors("AngularPolicy");
 
 // Swagger
 app.UseSwagger();

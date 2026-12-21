@@ -2,19 +2,42 @@
     <div class="login-card">
         <h1>Prijava</h1>
 
-        <p>Prijavite se na svoj nalog</p>
+        <form [formGroup]="form" (ngSubmit)="onSubmit()">
 
-        <form>
             <div class="form-group">
-                <label for="username">Korisnicko ime</label>
-                <input type="text" id="username" placeholder="Unesite korisnicko ime">
+                <label for="username">Username</label>
+                <input type="text" id="username" formControlName="username" placeholder="Unesite username"/>
+
+                @if (form.controls.username.invalid && form.controls.username.touched){
+                    <span class="error">
+                        @if (form.controls.username.errors?.['required']) {
+                            Username je obavezan!
+                        }
+                        @else if (form.controls.password.errors?.['minLength']) {
+                            Username mora imati bar 6 karaktera!
+                        }
+                    </span>
+                }
             </div>
+
             <div class="form-group">
                 <label for="password">Lozinka</label>
-                <input type="password" id="password" placeholder="Unesite lozinku">
+                <input type="password" id="password" formControlName="password" placeholder="Unesite password"/>
+                
+                @if (form.controls.password.invalid && form.controls.password.touched) {
+                    <span class="error">
+                        @if (form.controls.password.errors?.['required']) {
+                            Password je obavezan!
+                        }
+                        @else if (form.controls.password.errors?.['minLength']) {
+                            Password mora imati 6 karaktera!
+                        }
+                    </span>
+                }
+            
             </div>
 
-            <button type="submit">Prijavi se</button>
+            <button type="submit" [disabled]="form.invalid">Prijavi se</button>
         </form>
 
     </div>
