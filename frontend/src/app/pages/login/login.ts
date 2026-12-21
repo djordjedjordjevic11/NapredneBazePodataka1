@@ -1,6 +1,9 @@
 import { Component, inject } from '@angular/core';
 import {FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Auth } from '../../core/auth/auth';
+import { Store } from '@ngrx/store';
+import { selectAuthError, selectAuthStatus } from '../../core/auth/state/auth.selectors';
+import { AuthActions } from '../../core/auth/state/auth.actions';
 
 @Component({
   selector: 'app-login',
@@ -10,7 +13,10 @@ import { Auth } from '../../core/auth/auth';
 })
 export class Login {
   private fb=inject(FormBuilder);
-  private auth=inject(Auth);
+  private store=inject(Store);
+
+  authStatus=this.store.selectSignal(selectAuthStatus);
+  authError=this.store.selectSignal(selectAuthError);
 
   form=this.fb.nonNullable.group({
     username:['', [Validators.required, Validators.minLength(3)]],
@@ -22,19 +28,11 @@ export class Login {
       return;
     }
 
-    const dto={
-      userName:this.form.controls.username.value,
-      password:this.form.controls.password.value
-    };
-
-    this.auth.login(dto).subscribe({
-      next:(response)=>{
-        console.log("Usepsna prijava!", response.token);
-      },
-      error:(error)=>{
-        console.log("Greska!", error);
-      }
-    });
-  
+    this.store.dispatch(
+      AuthActions.login({
+        userName:this.form.controls.username.value,
+        password:this.form.controls.password.value
+      })
+    );
   }
 }

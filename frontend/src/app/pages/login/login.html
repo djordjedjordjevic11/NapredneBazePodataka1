@@ -8,13 +8,13 @@
                 <label for="username">Username</label>
                 <input type="text" id="username" formControlName="username" placeholder="Unesite username"/>
 
-                @if (form.controls.username.invalid && form.controls.username.touched){
+                @if (form.controls.username.invalid && form.controls.username.touched) {
                     <span class="error">
                         @if (form.controls.username.errors?.['required']) {
                             Username je obavezan!
                         }
-                        @else if (form.controls.password.errors?.['minLength']) {
-                            Username mora imati bar 6 karaktera!
+                        @else if (form.controls.username.errors?.['minlength']) {
+                            Username mora imati bar 3 karaktera!
                         }
                     </span>
                 }
@@ -23,22 +23,36 @@
             <div class="form-group">
                 <label for="password">Lozinka</label>
                 <input type="password" id="password" formControlName="password" placeholder="Unesite password"/>
-                
+
                 @if (form.controls.password.invalid && form.controls.password.touched) {
                     <span class="error">
                         @if (form.controls.password.errors?.['required']) {
                             Password je obavezan!
                         }
-                        @else if (form.controls.password.errors?.['minLength']) {
+                        @else if (form.controls.password.errors?.['minlength']) {
                             Password mora imati 6 karaktera!
                         }
                     </span>
                 }
-            
             </div>
 
-            <button type="submit" [disabled]="form.invalid">Prijavi se</button>
-        </form>
+            @if (authStatus() === 'loading') {
+                <p>Prijavljivanje je u toku...</p>
+            }
 
+            @if (authError()) {
+                <p class="error">{{ authError() }}</p>
+            }
+
+            <button type="submit" [disabled]="form.invalid || authStatus() === 'loading'">
+                @if (authStatus() === 'loading') {
+                    Prijavljivanje...
+                }
+                @else {
+                    Prijavi se
+                }
+            </button>
+
+        </form>
     </div>
 </div>

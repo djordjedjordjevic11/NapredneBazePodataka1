@@ -1,0 +1,40 @@
+import { inject, Injectable } from "@angular/core";
+import { Actions, createEffect, ofType } from "@ngrx/effects";
+import { Auth } from "../auth";
+import { AuthActions } from "./auth.actions";
+import { catchError, exhaustMap, map, of, tap } from "rxjs";
+import { Router } from "@angular/router";
+
+@Injectable()
+export class AuthEffects {
+    private actions$ = inject(Actions);
+    private authService = inject(Auth);
+    private router = inject(Router);
+
+    login$ = createEffect(() =>
+        this.actions$.pipe(
+            ofType(AuthActions.login),
+            exhaustMap(({ userName, password }) =>
+                this.authService.login({ userName, password }).pipe(
+                    map(({ token }) => {
+                        this.authService.saveToken(token);
+                        return AuthActions.loginSuccess({ token });
+                    }),
+                    catchError(() =>
+                        of(AuthActions.loginFailure({ error: "Pogresno korisnicko ime ili lozinka!" }))
+                    )
+                )
+            )
+        ));
+
+    loginRedirect$ = createEffect(
+        () =>
+            this.actions$.pipe(
+                ofType(AuthActions.loginSuccess),
+                tap(() => {
+                    this.router.navigate(['/']);
+                })
+            ),
+        { dispatch: false }
+    );
+}

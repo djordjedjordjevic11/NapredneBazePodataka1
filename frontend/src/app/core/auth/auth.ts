@@ -15,4 +15,18 @@ export class Auth {
       `${environment.apiUrl}/User/LoginUser`, dto
     );
   }
+
+  getData():Observable<any>{
+    return this.http.get<any>(
+      `${environment.apiUrl}/User/GetData`
+    );
+  }
+
+  saveToken(token:string):void{
+    localStorage.setItem('token', token);
+  }
+
+  getToken():string | null{
+    return localStorage.getItem('token');
+  }
 }
