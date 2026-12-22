@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { UserLoginDTO } from './data/user-login.dto';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment.development';
+import { UserRegisterDTO } from './data/auth-register.dto';
 
 @Injectable({
   providedIn: 'root',
@@ -28,5 +29,12 @@ export class Auth {
 
   getToken():string | null{
     return localStorage.getItem('token');
+  }
+  register(dto:UserRegisterDTO):Observable<string>{
+    return this.http.post(
+      `${environment.apiUrl}/User/Register`,
+      dto,
+      {responseType:'text'}
+    );
   }
 }

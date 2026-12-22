@@ -1,0 +1,85 @@
+<div class="register-container">
+    <div class="register-card">
+        <h1>Registracija</h1>
+
+        <form [formGroup]="form" (ngSubmit)="onSubmit()">
+
+            <div class="form-group">
+                <label for="name">Ime</label>
+                <input type="text" id="name" formControlName="name" placeholder="Unesite ime"/>
+
+                @if (form.controls.name.invalid && form.controls.name.touched) {
+                    <span class="error">
+                        @if(form.controls.name.errors?.['required'])
+                        {
+                            Ime je obavezno!
+                        }
+                    </span>
+                }
+            </div>
+
+            <div class="form-group">
+                <label for="lastName">Prezime</label>
+                <input type="text" id="lastName" formControlName="lastName" placeholder="Unesite prezime"/>
+
+                @if(form.controls.lastName.invalid && form.controls.lastName.touched){
+                    <span class="error">
+                        @if (form.controls.lastName.errors?.['required']) {
+                            Prezime je obavezno!
+                        }
+                    </span>
+                }
+            </div>
+
+            <div class="form-group">
+                <label for="userName">Username</label>
+                <input type="text" id="userName" formControlName="userName" placeholder="Unesite username"/>
+
+                @if(form.controls.userName.invalid && form.controls.userName.touched){
+                    <span class="error">
+                        @if(form.controls.userName.errors?.['required']){
+                            Username je obavezan!
+                        }
+                        @else if (form.controls.userName.errors?.['minlength']) {
+                            Username mora imati bar 6 karakterta!
+                        }
+                    </span>
+                }
+            </div>
+
+            <div class="form-group">
+                <label for="password">Lozinka</label>
+                <input type="password" id="password" formControlName="password" placeholder="Unesite lozinku"/>
+                
+                @if (form.controls.password.invalid && form.controls.password.touched) {
+                    <span class="error">
+                        @if (form.controls.password.errors?.['required']) {
+                            Lozinka obavezna!
+                        }
+                        @else if (form.controls.password.errors?.['minlength']) {
+                            Lozinka mora imati bar 6 karaktera!
+                        }
+                    </span>
+                }
+            </div>
+        @if(authStatus()==='loading'){
+            <p>Registracija je u toku...</p>
+        }
+
+        @if(authError())
+        {
+            <p class="error">{{authError()}}</p>
+        }
+        
+        <button type="submit" [disabled]="form.invalid || authStatus()==='loading'">
+            @if(authStatus()==='loading'){
+                Registracija...
+            }
+            @else{
+                Registruj se
+            }
+        </button>
+
+        </form>
+    </div>
+</div>

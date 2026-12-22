@@ -35,5 +35,21 @@ export const authReducer=createReducer(
         status:'error',
         error
     })),
-    on(AuthActions.logout, ()=>initialAuthState)
+    on(AuthActions.logout, ()=>initialAuthState),
+
+    on(AuthActions.register, (state)=>({
+        ...state,
+        status:'loading',
+        error:null
+    })),
+    on(AuthActions.registerSuccess, (state)=>({
+        ...state,
+        status:'anonymous',
+        error:null
+    })),
+    on(AuthActions.registerFailure, (state, {error})=>({
+        ...state,
+        status:'error',
+        error
+    }))
 );

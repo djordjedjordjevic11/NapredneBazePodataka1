@@ -2,7 +2,7 @@ import { inject, Injectable } from "@angular/core";
 import { Actions, createEffect, ofType } from "@ngrx/effects";
 import { Auth } from "../auth";
 import { AuthActions } from "./auth.actions";
-import { catchError, exhaustMap, map, of, tap } from "rxjs";
+import { catchError, exhaustMap, map, of, switchMap, tap } from "rxjs";
 import { Router } from "@angular/router";
 
 @Injectable()
@@ -26,6 +26,27 @@ export class AuthEffects {
                 )
             )
         ));
+
+    register$ = createEffect(() =>
+        this.actions$.pipe(
+            ofType(AuthActions.register),
+            exhaustMap(({ dto }) =>
+                this.authService.register(dto).pipe(
+                    switchMap(() => of(
+                        AuthActions.registerSuccess(),
+                        AuthActions.login({
+                            userName: dto.userName,
+                            password: dto.password
+                        })
+                    )),
+                    catchError(() =>
+                        of(AuthActions.registerFailure({
+                            error: "Registracija neuspesna!"
+                        })))
+                )
+            )
+        )
+    );
 
     loginRedirect$ = createEffect(
         () =>
