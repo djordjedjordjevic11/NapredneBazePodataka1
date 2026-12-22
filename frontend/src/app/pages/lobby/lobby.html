@@ -1,0 +1,72 @@
+<div class="lobby-container">
+
+    <header class="navbar">
+        <div class="logo">
+            <span>🌍</span>
+            <h1>Zanimljiva geografija</h1>
+        </div>
+
+        <div class="user-info">
+            <span>Korisnik</span>
+            <button class="logout-button">Odjavi se</button>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <section class="welcome-section">
+            <h2>Dobro dosao u lobby!</h2>
+        </section>
+
+        <div class="lobby-content">
+            <section class="games-section">
+
+                <div class="section-header">
+                    <h2>Dostupne partije</h2>
+                    <button class="refresh-button" (click)="refreshGames()">Osvezi</button>
+                </div>
+
+                @if (loading$ | async) {
+                <p>Ucitavanje partija...</p>
+                } @else if (error$ | async; as error) {
+                <p>{{error}}</p>
+                } @else {
+                <div class="games-list">
+                    @for (game of (games$ | async); track game.id) {
+                    <div class="game-item">
+                        <div class="game-info">
+                            <h3>{{game.name}}</h3>
+                            <p>Broj igrača: {{game.playersCount}}</p>
+                            <p>Status: {{game.status}}</p>
+                        </div>
+
+                        <button class="join-button">
+                            Pridruzi se
+                        </button>
+                    </div>
+                    } @empty {
+                    <p>Trenutno nema dostupnih partija.</p>
+                    }
+                </div>
+                }
+
+            </section>
+
+            <section class="create-game-section">
+                <h2>Kreiraj partiju</h2>
+
+                <form [formGroup]="form" (ngSubmit)="createNewGame()">
+                <label for="gameName">Naziv partije</label>
+
+                <input type="text" id="gameName" formControlName="name" placeholder="Unesite naziv...">
+                @if(form.controls.name.invalid && form.controls.name.touched){
+                    <span class="error">Naziv partije je obavezan!</span>
+                }
+
+                <button class="create-button" type="submit" [disabled]="form.invalid || (loading$ | async)">
+                    + Kreiraj partiju
+                </button>
+                </form>
+            </section>
+        </div>
+    </main>
+</div>

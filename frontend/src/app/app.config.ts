@@ -8,7 +8,14 @@ import { provideEffects } from '@ngrx/effects';
 import { authReducer } from './core/auth/state/auth.reducer';
 import { AuthEffects } from './core/auth/state/auth.effects';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
+import { lobbyReducer } from './feature/state/lobby.reducer';
+import { LobbyEffects } from './feature/state/lobby.effects';
 
 export const appConfig: ApplicationConfig = {
-  providers: [provideBrowserGlobalErrorListeners(), provideRouter(routes), provideHttpClient(withInterceptors([authInterceptor])), provideStore({auth:authReducer}), provideEffects([AuthEffects])]
+  providers: [provideBrowserGlobalErrorListeners(),
+  provideRouter(routes),
+  provideHttpClient(withInterceptors([authInterceptor])),
+  provideStore({ auth: authReducer, lobby:lobbyReducer }),
+  provideEffects([AuthEffects, LobbyEffects]),
+  ]
 };

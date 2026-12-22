@@ -1,0 +1,192 @@
+.lobby-container {
+    min-height: 100vh;
+    background-color: #f4f6fc;
+}
+
+// Navigacija
+
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 35px;
+    background-color: #203657;
+    color: white;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+
+    span {
+        font-size: 35px;
+    }
+
+    h1 {
+        font-size: 26px;
+        margin: 0;
+    }
+}
+
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.logout-button {
+    padding: 10px 18px;
+    background-color: #dc4545;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+// Glavni sadržaj
+
+.main-content {
+    padding: 35px;
+}
+
+.welcome-section {
+    margin-bottom: 30px;
+
+    h2 {
+        font-size: 32px;
+        color: #172b4d;
+        margin-bottom: 10px;
+    }
+
+    p {
+        color: #64748b;
+        font-size: 17px;
+    }
+}
+
+// Partije i kreiranje
+
+.lobby-content {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 25px;
+    align-items: start;
+}
+
+.games-section,
+.create-game-section {
+    background-color: white;
+    padding: 25px;
+    border-radius: 10px;
+    border: 1px solid #e0e6f0;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+
+    h2 {
+        color: #172b4d;
+        font-size: 23px;
+    }
+}
+
+.refresh-button {
+    padding: 10px 16px;
+    background-color: #f4f6fc;
+    border: 1px solid #d5ddec;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+// Kreiranje partije
+
+.create-game-section {
+    h2 {
+        color: #172b4d;
+        margin-bottom: 25px;
+    }
+
+    label {
+        display: block;
+        margin-bottom: 10px;
+        font-weight: 600;
+    }
+
+    input {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #ccd5e3;
+        border-radius: 6px;
+        box-sizing: border-box;
+        margin-bottom: 20px;
+        font-size: 15px;
+    }
+}
+
+.create-button {
+    width: 100%;
+    padding: 13px;
+    background-color: #0866df;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 16px;
+    cursor: pointer;
+
+    &:hover {
+        background-color: #0755bd;
+    }
+}
+
+// Prilagođavanje manjim ekranima
+
+@media (max-width: 768px) {
+    .navbar {
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .lobby-content {
+        grid-template-columns: 1fr;
+    }
+
+    .main-content {
+        padding: 20px;
+    }
+}
+.game-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px;
+    border: 1px solid #e0e6f0;
+    border-radius: 8px;
+    margin-bottom: 15px;
+
+    h3 {
+        color: #203657;
+        margin-bottom: 8px;
+    }
+
+    p {
+        color: #64748b;
+        margin: 5px 0;
+    }
+}
+
+.join-button {
+    padding: 10px 18px;
+    background-color: #0866df;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+
+    &:hover {
+        background-color: #0755bd;
+    }
+}
