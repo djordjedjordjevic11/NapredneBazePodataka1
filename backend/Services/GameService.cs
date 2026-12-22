@@ -110,4 +110,35 @@ public class GameService
 
         throw new InvalidOperationException("Sva slova su vec iskoriscena!");
     }
+    public async Task<List<GameLobbyDTO>> GetAvailableGamesAsync()
+{
+    var gamesIds = await _gameRepository.GetAllGamesIdsAsync();
+
+    List<GameLobbyDTO> games = new List<GameLobbyDTO>();
+
+    foreach (var id in gamesIds)
+    {
+        int gameID = (int)id;
+
+        var game = await _gameRepository.GetByIdAsync(gameID);
+
+        if (game == null || game.Status != "Waiting")
+        {
+            continue;
+        }
+
+        var playersCount = await _gameRepository.GetPlayersCountAsync(gameID);
+
+        games.Add(new GameLobbyDTO
+        {
+            ID = game.ID,
+            Name = game.Name,
+            CreatorID = game.CreatorID,
+            Status = game.Status,
+            PlayersCount = playersCount
+        });
+    }
+
+    return games;
+}
 }
