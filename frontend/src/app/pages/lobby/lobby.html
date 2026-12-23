@@ -8,7 +8,7 @@
 
         <div class="user-info">
             <span>Korisnik</span>
-            <button class="logout-button">Odjavi se</button>
+            <button class="logout-button" (click)="logout()">Odjavi se</button>
         </div>
     </header>
 
@@ -39,7 +39,7 @@
                             <p>Status: {{game.status}}</p>
                         </div>
 
-                        <button class="join-button">
+                        <button class="join-button" (click)="joinExistingGame(game.id)">
                             Pridruzi se
                         </button>
                     </div>

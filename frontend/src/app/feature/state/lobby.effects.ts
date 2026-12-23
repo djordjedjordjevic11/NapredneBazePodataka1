@@ -2,8 +2,8 @@ import { inject, Injectable } from "@angular/core";
 import { Actions, createEffect, ofType } from "@ngrx/effects";
 import { Game } from "../../services/game";
 
-import { createGame, createGameFailure, createGameSuccess, loadGames, loadGamesFailure, loadGamesSucess } from "./lobby.actions";
-import { catchError, map, of, switchMap } from "rxjs";
+import { createGame, createGameFailure, createGameSuccess, joinGame, joinGameFailure, joinGameSuccess, loadGames, loadGamesFailure, loadGamesSucess } from "./lobby.actions";
+import { catchError, exhaustMap, map, of, switchMap } from "rxjs";
 
 @Injectable()
 export class LobbyEffects {
@@ -20,7 +20,9 @@ export class LobbyEffects {
 
                     catchError(error =>
                         of(loadGamesFailure({
-                            error: error.error?.message || 'Greska prilikom ucitavanja igre!'
+                            error: typeof error.error === 'string'
+                                ? error.error
+                                : error.error?.message || 'Greska prilikom ucitavanja partija!'
                         }))
                     )
                 )
@@ -34,11 +36,29 @@ export class LobbyEffects {
 
             switchMap(({ name }) =>
                 this.gameService.createGame(name).pipe(
-                    map(game => createGameSuccess({game})),
+                    map(game => createGameSuccess({ game })),
 
                     catchError(error =>
                         of(createGameFailure({
                             error: error.error?.message || 'Greska prilikom kreiranja igre!'
+                        }))
+                    )
+                )
+            )
+        )
+    );
+
+    joinGame$ = createEffect(() =>
+        this.actions$.pipe(
+            ofType(joinGame),
+            exhaustMap(action =>
+                this.gameService.joinGame(action.gameID).pipe(
+                    map(() => joinGameSuccess({ gameID: action.gameID })),
+                    catchError(error =>
+                        of(joinGameFailure({
+                            error: typeof error.error === 'string'
+                                ? error.error
+                                : error.error?.message || 'Greska prilikom pridruzivanja partiji!'
                         }))
                     )
                 )

@@ -4,6 +4,7 @@ import { environment } from '../../environments/environment.development';
 import { Observable } from 'rxjs';
 import { GameLobby } from '../models/game-lobby.model';
 import { GameModel } from '../models/game.model';
+import { GameRoom } from '../models/game-room.model';
 
 @Injectable({
   providedIn: 'root',
@@ -33,6 +34,37 @@ export class Game {
       `${this.apiUrl}/CreateGame`,
       JSON.stringify(name),
       { headers }
+    );
+  }
+
+  joinGame(gameID: number): Observable<string> {
+    const token = localStorage.getItem('token');
+
+    const headers = new HttpHeaders({
+      'X-Token': token ?? ''
+    });
+
+    return this.http.post(
+      `${this.apiUrl}/JoinInGame`,
+      null,
+      {
+        headers,
+        params: { gameID },
+        responseType: 'text'
+      }
+    );
+  }
+
+  getGameRoom(gameID:number):Observable<GameRoom>{
+    const token=localStorage.getItem('token');
+
+    const headers=new HttpHeaders({
+      'X-Token':token??''
+
+    });
+    return this.http.get<GameRoom>(
+      `${this.apiUrl}/${gameID}/room`,
+      {headers}
     );
   }
 }

@@ -29,3 +29,18 @@ export const createGameFailure=createAction(
     '[Lobby] Create Game Failure',
     props<{error:string}>()
 );
+
+export const joinGame = createAction(
+  '[Lobby] Join Game',
+  props<{ gameID: number }>()
+);
+
+export const joinGameSuccess = createAction(
+  '[Lobby] Join Game Success',
+  props<{gameID:number}>()
+);
+
+export const joinGameFailure = createAction(
+  '[Lobby] Join Game Failure',
+  props<{ error: string }>()
+);

@@ -23,3 +23,7 @@ export const selectCreatedGame=createSelector(
     state=>state.createdGame
 );
 
+export const selectJoinedGameID = createSelector(
+    selectLobbyState,
+    state => state.joinedGameID
+);

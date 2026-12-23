@@ -53,9 +53,26 @@ export class AuthEffects {
             this.actions$.pipe(
                 ofType(AuthActions.loginSuccess),
                 tap(() => {
-                    this.router.navigate(['/']);
+                    this.router.navigate(['/lobby']);
                 })
             ),
         { dispatch: false }
     );
+
+    logout$ = createEffect(
+    () =>
+        this.actions$.pipe(
+            ofType(AuthActions.logout),
+            exhaustMap(() =>
+                this.authService.logout().pipe(
+                    catchError(() => of('')),
+                    tap(() => {
+                        this.authService.removeToken();
+                        this.router.navigate(['/']);
+                    })
+                )
+            )
+        ),
+    { dispatch: false }
+);
 }

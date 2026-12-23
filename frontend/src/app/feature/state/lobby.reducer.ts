@@ -1,6 +1,6 @@
 import { createReducer, on, State } from "@ngrx/store";
 import { GameLobby } from "../../models/game-lobby.model";
-import { createGame, createGameFailure, createGameSuccess, loadGames, loadGamesFailure, loadGamesSucess } from "./lobby.actions";
+import { createGame, createGameFailure, createGameSuccess, joinGame, joinGameFailure, joinGameSuccess, loadGames, loadGamesFailure, loadGamesSucess } from "./lobby.actions";
 import { GameModel } from "../../models/game.model";
 
 export interface LobbyState {
@@ -8,13 +8,15 @@ export interface LobbyState {
     createdGame:GameModel | null;
     loading: boolean;
     error: string | null;
+    joinedGameID:number | null;
 }
 
 export const initialState: LobbyState = {
     games: [],
     createdGame:null,
     loading: false,
-    error: null
+    error: null,
+    joinedGameID:null
 };
 
 export const lobbyReducer = createReducer(
@@ -55,6 +57,25 @@ export const lobbyReducer = createReducer(
     on(createGameFailure, (state, {error})=>({
         ...state,
         loading:false,
+        error
+    })),
+
+    on(joinGame, state => ({
+        ...state,
+        loading: true,
+        error: null
+    })),
+
+    on(joinGameSuccess, (state, {gameID}) => ({
+        ...state,
+        joinedGameID: gameID,
+        loading: false,
+        error: null,
+    })),
+
+    on(joinGameFailure, (state, { error }) => ({
+        ...state,
+        loading: false,
         error
     }))
 );

@@ -1,1 +1,51 @@
-<p>game-room works!</p>
+<div class="game-room-container">
+    <div class="game-room-card">
+        @if(loading$ | async)
+        {
+        <p>Ucitavanje sobe</p>
+        }
+        @if(room$ | async; as room){
+        <div class="room-info">
+            <p>Šifra partije: {{ room.gameID }}</p>
+            <p>Naziv: {{ room.name }}</p>
+            <p>Status: {{ room.status }}</p>
+            <p>Broj igrača: {{ room.playersCount }}/5</p>
+        </div>
+
+        <div class="room-players">
+            <h2>Igrači ({{ room.playersCount }}/5)</h2>
+
+            @for (player of room.players; track player.userID) {
+            <div class="player-card">
+                <div class="player-info">
+                    <h3>{{ player.userName }}</h3>
+                    <p>{{ player.name }} {{ player.lastName }}</p>
+                </div>
+
+                <div class="player-points">
+                    {{ player.points }} poena
+                </div>
+
+                @if (player.isCreator) {
+                <span class="creator">Kreator</span>
+                }
+            </div>
+            }
+            @empty {
+            <p>Trenutno nema igrača u partiji.</p>
+            }
+        </div>
+
+        <div class="room-actions">
+            <button type="button" [disabled]="room.playersCount < 2">
+                Pokreni igru
+            </button>
+
+            @if (room.playersCount < 2) { <p>Potrebna su najmanje dva igrača da bi igra počela.</p>
+                }
+        </div>
+
+        }
+
+    </div>
+</div>
