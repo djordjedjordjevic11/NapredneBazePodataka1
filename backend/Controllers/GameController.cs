@@ -76,8 +76,8 @@ public class GameController : ControllerBase
         }
         try
         {
-            await _gameService.StartGameAsync(gameID, user.ID);
-            return Ok("Usepsno pokrenuta igra!");
+          var response=await _gameService.StartGameAsync(gameID, user.ID);
+          return Ok(response);
         }
         catch (Exception e)
         {
@@ -99,5 +99,44 @@ public class GameController : ControllerBase
         var games = await _gameService.GetAvailableGamesAsync();
 
         return Ok(games);
+    }
+    [HttpGet("{gameID}/room")]
+    public async Task<IActionResult> GetGameRoom(
+    int gameID,
+    [FromHeader(Name = "X-Token")] string? token)
+    {
+        if (string.IsNullOrEmpty(token))
+        {
+            return Unauthorized();
+        }
+
+        var user = await _authService.GetUserByTokenAsync(token);
+
+        if (user == null)
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            bool isPlayer = await _gameService.IsPlayerInGameAsync(gameID, user.ID);
+
+            if (!isPlayer)
+            {
+                return Forbid();
+            }
+
+            var room = await _gameService.GetGameRoomAsync(gameID);
+
+            return Ok(room);
+        }
+        catch (KeyNotFoundException e)
+        {
+            return NotFound(e.Message);
+        }
+        catch (Exception e)
+        {
+            return BadRequest(e.Message);
+        }
     }
 }

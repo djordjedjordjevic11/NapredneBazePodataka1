@@ -17,3 +17,17 @@ export const selectRoomError=createSelector(
     selectRoomState,
     state=>state.error
 );
+export const selectRoomLetter = createSelector(
+    selectRoomState,
+    state => state.letter
+);
+
+export const selectStartedByUserName = createSelector(
+    selectRoomState,
+    state => state.startedByUserName
+);
+
+export const selectRoomStarting = createSelector(
+    selectRoomState,
+    state => state.starting
+);

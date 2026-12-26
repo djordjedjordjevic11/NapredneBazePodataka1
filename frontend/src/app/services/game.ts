@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { GameLobby } from '../models/game-lobby.model';
 import { GameModel } from '../models/game.model';
 import { GameRoom } from '../models/game-room.model';
+import { StartGameResponse } from '../models/start-game.model';
 
 @Injectable({
   providedIn: 'root',
@@ -67,4 +68,20 @@ export class Game {
       {headers}
     );
   }
+  startGame(gameID: number): Observable<StartGameResponse> {
+    const token = localStorage.getItem('token');
+
+    const headers = new HttpHeaders({
+        'X-Token': token ?? ''
+    });
+
+    return this.http.post<StartGameResponse>(
+        `${this.apiUrl}/StartGame`,
+        null,
+        {
+            headers,
+            params: { gameID }
+        }
+    );
+}
 }

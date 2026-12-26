@@ -102,7 +102,7 @@ public class GameService
                     StartedByUserName = user!.UserName
                 };
             }
-            if(result==-6)
+            if (result == -6)
             {
                 throw new InvalidOperationException("Prva runda vec postoji!");
             }
@@ -111,34 +111,78 @@ public class GameService
         throw new InvalidOperationException("Sva slova su vec iskoriscena!");
     }
     public async Task<List<GameLobbyDTO>> GetAvailableGamesAsync()
-{
-    var gamesIds = await _gameRepository.GetAllGamesIdsAsync();
-
-    List<GameLobbyDTO> games = new List<GameLobbyDTO>();
-
-    foreach (var id in gamesIds)
     {
-        int gameID = (int)id;
+        var gamesIds = await _gameRepository.GetAllGamesIdsAsync();
 
-        var game = await _gameRepository.GetByIdAsync(gameID);
+        List<GameLobbyDTO> games = new List<GameLobbyDTO>();
 
-        if (game == null || game.Status != "Waiting")
+        foreach (var id in gamesIds)
         {
-            continue;
+            int gameID = (int)id;
+
+            var game = await _gameRepository.GetByIdAsync(gameID);
+
+            if (game == null || game.Status != "Waiting")
+            {
+                continue;
+            }
+
+            var playersCount = await _gameRepository.GetPlayersCountAsync(gameID);
+
+            games.Add(new GameLobbyDTO
+            {
+                ID = game.ID,
+                Name = game.Name,
+                CreatorID = game.CreatorID,
+                Status = game.Status,
+                PlayersCount = playersCount
+            });
         }
 
-        var playersCount = await _gameRepository.GetPlayersCountAsync(gameID);
-
-        games.Add(new GameLobbyDTO
-        {
-            ID = game.ID,
-            Name = game.Name,
-            CreatorID = game.CreatorID,
-            Status = game.Status,
-            PlayersCount = playersCount
-        });
+        return games;
     }
+    public async Task<GameRoomDTO> GetGameRoomAsync(int gameID)
+    {
+        var game = await _gameRepository.GetByIdAsync(gameID);
 
-    return games;
-}
+        if (game == null)
+        {
+            throw new KeyNotFoundException("Partija ne postoji!");
+        }
+
+        var playersIDs = await _gameRepository.GetPlayersIdsAsync(gameID);
+
+        List<GameRoomPlayerDTO> players = new List<GameRoomPlayerDTO>();
+
+        foreach (var playerID in playersIDs)
+        {
+            int userID = (int)playerID;
+
+            var user = await _userRepository.GetByIdAsync(userID);
+
+            if (user == null)
+            {
+                continue;
+            }
+
+            players.Add(new GameRoomPlayerDTO
+            {
+                UserID = user.ID,
+                UserName = user.UserName,
+                Name = user.Name,
+                LastName = user.LastName,
+                IsCreator = user.ID == game.CreatorID,
+                Points = 0
+            });
+        }
+
+        return new GameRoomDTO
+        {
+            GameID = game.ID,
+            Name = game.Name,
+            Status = game.Status,
+            PlayersCount = players.Count,
+            Players = players
+        };
+    }
 }

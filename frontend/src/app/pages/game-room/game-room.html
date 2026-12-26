@@ -1,10 +1,14 @@
 <div class="game-room-container">
     <div class="game-room-card">
-        @if(loading$ | async)
-        {
-        <p>Ucitavanje sobe</p>
+
+        @if (loading$ | async) {
+        <p>Učitavanje sobe...</p>
         }
-        @if(room$ | async; as room){
+
+        @if (room$ | async; as room) {
+
+        @if (room.status === 'Waiting') {
+
         <div class="room-info">
             <p>Šifra partije: {{ room.gameID }}</p>
             <p>Naziv: {{ room.name }}</p>
@@ -37,14 +41,110 @@
         </div>
 
         <div class="room-actions">
-            <button type="button" [disabled]="room.playersCount < 2">
-                Pokreni igru
+            <button type="button" [disabled]="room.playersCount < 2 || (starting$ | async)"
+                (click)="startGame(room.gameID)">
+                {{ (starting$ | async) ? 'Pokretanje...' : 'Pokreni igru' }}
             </button>
 
             @if (room.playersCount < 2) { <p>Potrebna su najmanje dva igrača da bi igra počela.</p>
                 }
         </div>
 
+        }
+
+        @if (room.status === 'Playing') {
+
+        <div class="game-header">
+            <h1>Partija #{{ room.gameID }}</h1>
+            <p>Igra je počela!</p>
+        </div>
+
+        <div class="game-letter">
+            <h2>Slovo</h2>
+
+            @if (currentRound) {
+            <h1>{{ currentRound.letter }}</h1>
+            } @else {
+            <p>Čekanje slova...</p>
+            }
+
+            @if (startedByUserName$ | async; as userName) {
+            <p>Igru je pokrenuo: {{ userName }}</p>
+            }
+        </div>
+
+
+        <div class="answer-form">
+            <h2>Tvoji odgovori</h2>
+
+            <div class="form-group">
+                <label>Država</label>
+                <input type="text" [(ngModel)]="country" placeholder="Unesi državu..."
+                    [disabled]="answersSubmitted || stopping">
+            </div>
+
+            <div class="form-group">
+                <label>Grad</label>
+                <input type="text" [(ngModel)]="city" placeholder="Unesi grad..."
+                    [disabled]="answersSubmitted || stopping">
+            </div>
+
+            <div class="form-group">
+                <label>Reka</label>
+                <input type="text" [(ngModel)]="river" placeholder="Unesi reku..."
+                    [disabled]="answersSubmitted || stopping">
+            </div>
+
+            <div class="form-group">
+                <label>Životinja</label>
+                <input type="text" [(ngModel)]="animal" placeholder="Unesi životinju..."
+                    [disabled]="answersSubmitted || stopping">
+            </div>
+
+            <div class="form-group">
+                <label>Planina</label>
+                <input type="text" [(ngModel)]="mountain" placeholder="Unesi planinu..."
+                    [disabled]="answersSubmitted || stopping">
+            </div>
+
+            <button type="button" (click)="submitAnswers()" [disabled]="answersSubmitted || stopping || !currentRound">
+                {{ answersSubmitted ? 'Odgovori predati' : 'Predaj odgovore' }}
+            </button>
+
+            @if (answersSubmitted) {
+            <p>Odgovori su uspešno predati!</p>
+            }
+
+            <button type="button" (click)="requestStop()" [disabled]="stopping || !currentRound || !answersSubmitted">
+                STOP
+            </button>
+
+            @if (stopMessage) {
+            <p class="stop-message">{{ stopMessage }}</p>
+            }
+
+            @if (stopping) {
+            <h2>Preostalo vreme: {{ secondsLeft }} sekundi</h2>
+            }
+        </div>
+
+        <div class="leaderboard">
+            <h2>Rang-lista</h2>
+
+            @for (player of room.players; track player.userID) {
+            <div class="leaderboard-player">
+                <span>{{ player.userName }}</span>
+                <span>{{ player.points }} poena</span>
+            </div>
+            }
+        </div>
+
+        }
+
+        }
+
+        @if (error$ | async; as error) {
+        <p class="error-message">{{ error }}</p>
         }
 
     </div>

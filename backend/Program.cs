@@ -47,6 +47,9 @@ builder.Services.AddScoped<CategoryRepository>();
 builder.Services.AddScoped<CategoryService>();
 builder.Services.AddScoped<GameRoundRepository>();
 builder.Services.AddScoped<GameRoundService>();
+builder.Services.AddScoped<ScoringRepository>();
+builder.Services.AddScoped<ScoringService>();
+builder.Services.AddHostedService<RoundBackgroundService>();
 // Swagger
 builder.Services.AddEndpointsApiExplorer();
 

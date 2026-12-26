@@ -23,30 +23,50 @@ public class PlayerAnswerRepository
         string value = JsonSerializer.Serialize(answer);
 
         string script = @"
-            if redis.call('EXISTS', KEYS[1]) == 0 then
-                return -2
-            end
+    if redis.call('EXISTS', KEYS[1]) == 0 then
+        return -2
+    end
 
-            if redis.call('HGET', KEYS[1], 'status') ~= 'Playing' then
-                return 0
-            end
+    if redis.call('HGET', KEYS[1], 'status') ~= 'Playing' then
+        return 0
+    end
 
-            if redis.call('EXISTS', KEYS[3]) == 0 then
-                return -3
-            end
+    if redis.call('EXISTS', KEYS[3]) == 0 then
+        return -3
+    end
 
-            if redis.call('HGET', KEYS[3], 'status') ~= 'Playing' then
-                return -4
-            end
+    local roundStatus = redis.call('HGET', KEYS[3], 'status')
 
-            if redis.call('SISMEMBER', KEYS[2], ARGV[1]) == 0 then
-                return -1
-            end
+    if roundStatus == 'Finished' then
+        return -4
+    end
 
-            redis.call('HSET', KEYS[4], ARGV[1], ARGV[2])
+    if roundStatus == 'Stopping' then 
+      local stopEndsAt = tonumber(
+        redis.call('HGET', KEYS[3], 'stopEndsAt')
+    )
 
-            return 1
-        ";
+    local currentTime = tonumber(ARGV[3])
+
+    if not stopEndsAt then
+        return -4
+    end
+
+    if currentTime >= stopEndsAt then
+        return -4
+    end
+    elseif roundStatus ~= 'Playing' then
+        return -4
+    end
+
+    if redis.call('SISMEMBER', KEYS[2], ARGV[1]) == 0 then
+        return -1
+    end
+
+    redis.call('HSET', KEYS[4], ARGV[1], ARGV[2])
+
+    return 1
+";
 
         var result = await _database.ScriptEvaluateAsync(
             script,
@@ -59,10 +79,10 @@ public class PlayerAnswerRepository
             },
             new RedisValue[]
             {
-                answer.UserID,
-                value
+               answer.UserID,
+               value,
+               DateTimeOffset.UtcNow.ToUnixTimeSeconds()
             });
-
         return (int)result;
     }
 
@@ -104,70 +124,8 @@ public class PlayerAnswerRepository
         return answer.ToString();
     }
 
-    public async Task<int> StopRoundAsync(
-        int gameID, int roundID, int userID, string expectedAnswerJson)
-    {
-        string script = @"
-            if redis.call('EXISTS', KEYS[1]) == 0 then
-                return -1
-            end
-
-            if redis.call('HGET', KEYS[1], 'status') ~= 'Playing' then
-                return -2
-            end
-
-            if redis.call('EXISTS', KEYS[3]) == 0 then
-                return -3
-            end
-
-            if redis.call('HGET', KEYS[3], 'status') ~= 'Playing' then
-                return -4
-            end
-
-            if redis.call('SISMEMBER', KEYS[2], ARGV[1]) == 0 then
-                return -5
-            end
-
-            local answer = redis.call('HGET', KEYS[4], ARGV[1])
-
-            if not answer then
-                return -6
-            end
-
-            if answer ~= ARGV[2] then
-                return -7
-            end
-
-            redis.call('HSET', KEYS[3],
-                'status', 'Finished',
-                'finishedAt', ARGV[3],
-                'stoppedBy', ARGV[1])
-
-            return 1
-        ";
-
-        var result = await _database.ScriptEvaluateAsync(
-            script,
-            new RedisKey[]
-            {
-                $"game:{gameID}",
-                $"game:{gameID}:players",
-                $"game:{gameID}:round:{roundID}",
-                $"game:{gameID}:round:{roundID}:answers"
-            },
-            new RedisValue[]
-            {
-                userID,
-                expectedAnswerJson,
-                DateTime.UtcNow.ToString("O")
-            });
-
-        return (int)result;
-    }
-
     public async Task DeleteAnswersAsync(int gameID, int roundID)
     {
-        await _database.KeyDeleteAsync(
-            $"game:{gameID}:round:{roundID}:answers");
+        await _database.KeyDeleteAsync($"game:{gameID}:round:{roundID}:answers");
     }
 }

@@ -191,4 +191,25 @@ public class GameRepository
     {
         await _database.HashSetAsync($"game:{gameID}", "status", "Finished");
     }
+    public async Task<RedisValue[]> GetPlayersIdsAsync(int gameID)
+    {
+        return await _database.SetMembersAsync($"game:{gameID}:players");
+    }
+    public async Task<bool> HasWinnerAsync(int gameID)
+    {
+        string key = $"game:{gameID}:scores";
+
+        var entries = await _database.SortedSetRangeByRankWithScoresAsync(
+            key,
+            0,
+            0,
+            Order.Descending
+        );
+
+        if (entries.Length == 0)
+            return false;
+
+        return entries[0].Score >= 100;
+    }
+
 }

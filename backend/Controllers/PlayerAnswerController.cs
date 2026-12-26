@@ -64,30 +64,5 @@ public class PlayerAnswerController:ControllerBase
             return BadRequest(y.Message);
         }
     }
-    [HttpPost("StopGame/{gameID}/{roundID}")]
-    public async Task<IActionResult>StopGame([FromHeader(Name="X-Token")]string?token, int gameID, int roundID)
-    {
-        if(string.IsNullOrEmpty(token))
-        {
-            return Unauthorized();
-        }
-        var user=await _authService.GetUserByTokenAsync(token);
-        if(user==null)
-        {
-            return Unauthorized();
-        }
-        try
-        {
-            await _playerAnswerService.StopRoundAsync(gameID, roundID, user.ID);
-            return Ok("Zaustavljena igra!");
-        }
-        catch(InvalidOperationException e)
-        {
-            return BadRequest(e.Message);
-        }
-        catch(KeyNotFoundException z)
-        {
-            return BadRequest(z.Message);
-        }
-    }
+    
 }

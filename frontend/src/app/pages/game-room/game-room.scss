@@ -18,13 +18,7 @@
     overflow: hidden;
 }
 
-.game-room-card h1 {
-    background-color: #243650;
-    color: white;
-    padding: 25px 35px;
-    margin: 0;
-    font-size: 30px;
-}
+/* INFORMACIJE O SOBI */
 
 .room-info {
     display: flex;
@@ -42,71 +36,18 @@
     margin: 0;
 }
 
+/* IGRAČI */
+
 .room-players {
     padding: 25px 35px;
 }
 
-.room-players h2 {
+.room-players h2,
+.answer-form h2,
+.leaderboard h2 {
     color: #243650;
     font-size: 23px;
     margin-bottom: 20px;
-}
-
-.room-actions {
-    padding: 25px 35px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 15px;
-}
-
-.room-actions button {
-    width: 100%;
-    max-width: 300px;
-    padding: 16px;
-    border: none;
-    border-radius: 10px;
-    background-color: #2870cf;
-    color: white;
-    font-size: 18px;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.room-actions button:hover:not(:disabled) {
-    background-color: #1e5eae;
-}
-
-.room-actions button:disabled {
-    background-color: #91abd4;
-    cursor: not-allowed;
-}
-
-.room-actions p {
-    color: #596780;
-    font-size: 15px;
-    text-align: center;
-}
-
-.error {
-    color: #d93025;
-    padding: 0 35px;
-}
-
-@media (max-width: 700px) {
-    .game-room-container {
-        padding: 15px;
-    }
-
-    .room-info {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 15px;
-    }
-
-    .game-room-card h1 {
-        font-size: 24px;
-    }
 }
 
 .player-card {
@@ -119,6 +60,12 @@
     background-color: #f1f4fc;
     border-radius: 10px;
     border: 1px solid #dce3f0;
+    transition: 0.2s;
+}
+
+.player-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
 }
 
 .player-info h3 {
@@ -143,4 +90,219 @@
     border-radius: 15px;
     font-size: 13px;
     font-weight: 600;
+}
+
+/* DUGME ZA POKRETANJE */
+
+.room-actions {
+    padding: 25px 35px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+}
+
+.room-actions button,
+.answer-form button {
+    width: 100%;
+    max-width: 300px;
+    padding: 15px;
+    border: none;
+    border-radius: 10px;
+    background-color: #2870cf;
+    color: white;
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.room-actions button:hover:not(:disabled),
+.answer-form button:hover {
+    background-color: #1e5eae;
+    transform: translateY(-2px);
+}
+
+.room-actions button:disabled {
+    background-color: #91abd4;
+    cursor: not-allowed;
+}
+
+.room-actions p {
+    color: #596780;
+    font-size: 15px;
+    text-align: center;
+}
+
+/* ZAGLAVLJE IGRE */
+
+.game-header {
+    background-color: #243650;
+    padding: 25px 35px;
+}
+
+.game-header h1 {
+    color: white;
+    font-size: 28px;
+    margin: 0 0 10px;
+    padding: 0;
+    background: none;
+}
+
+.game-header p {
+    color: #dceaff;
+    margin: 0;
+    font-size: 16px;
+}
+
+/* SLOVO */
+
+.game-letter {
+    text-align: center;
+    padding: 25px;
+    background-color: #f1f4fc;
+    border-bottom: 1px solid #dce3f0;
+}
+
+.game-letter h2 {
+    color: #243650;
+    margin: 0 0 15px;
+    font-size: 22px;
+}
+
+.game-letter h1 {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 85px;
+    height: 85px;
+    margin: 0 auto 15px;
+    padding: 0;
+    border-radius: 15px;
+    background-color: #243650;
+    color: white;
+    font-size: 42px;
+}
+
+.game-letter p {
+    color: #596780;
+    font-size: 15px;
+}
+
+/* FORMA ZA ODGOVORE */
+
+.answer-form {
+    padding: 30px 35px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-bottom: 18px;
+}
+
+.form-group label {
+    color: #243650;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.form-group input {
+    width: 100%;
+    max-width: 500px;
+    box-sizing: border-box;
+    padding: 13px 15px;
+    border: 1px solid #cbd5e5;
+    border-radius: 8px;
+    font-size: 15px;
+    outline: none;
+    transition: 0.2s;
+}
+
+.form-group input:focus {
+    border-color: #2870cf;
+    box-shadow: 0 0 0 3px rgba(40, 112, 207, 0.12);
+}
+
+.form-group input::placeholder {
+    color: #9aa6b8;
+}
+
+.answer-form button {
+    max-width: 500px;
+    margin-top: 5px;
+}
+
+/* RANG LISTA */
+
+.leaderboard {
+    padding: 25px 35px 35px;
+    border-top: 1px solid #dce3f0;
+}
+
+.leaderboard h2 {
+    margin-bottom: 18px;
+}
+
+.leaderboard-player {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 20px;
+    margin-bottom: 8px;
+    background-color: #f1f4fc;
+    border-radius: 8px;
+    color: #243650;
+    font-weight: 600;
+}
+
+.leaderboard-player span:last-child {
+    color: #2870cf;
+}
+
+/* GREŠKE */
+
+.error-message {
+    color: #d93025;
+    background-color: #fde8e7;
+    padding: 12px 20px;
+    margin: 15px 35px;
+    border-radius: 8px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 700px) {
+    .game-room-container {
+        padding: 15px;
+    }
+
+    .room-info {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+    }
+
+    .player-card {
+        flex-wrap: wrap;
+    }
+
+    .game-header {
+        padding: 20px;
+    }
+
+    .game-header h1 {
+        font-size: 24px;
+    }
+
+    .answer-form,
+    .leaderboard,
+    .room-players {
+        padding: 20px;
+    }
+
+    .game-letter {
+        padding: 20px;
+    }
 }

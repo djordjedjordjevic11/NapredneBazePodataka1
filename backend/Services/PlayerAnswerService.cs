@@ -61,9 +61,8 @@ public class PlayerAnswerService
         return await _playerAnswerRepository.GetAllByRoundAsync(
             gameID, roundID);
     }
-
-    public async Task StopRoundAsync(
-        int gameID, int roundID, int userID)
+    public async Task RequestStopAsync(
+    int gameID, int roundID, int userID)
     {
         var game = await _gameRepository.GetByIdAsync(gameID);
 
@@ -72,12 +71,6 @@ public class PlayerAnswerService
 
         if (game.Status != "Playing")
             throw new InvalidOperationException("Partija nije aktivna!");
-
-        bool isPlayer = await _gameRepository.IsPlayerInGameAsync(
-            gameID, userID);
-
-        if (!isPlayer)
-            throw new InvalidOperationException("Niste clan partije!");
 
         var round = await _gameRoundRepository.GetByNumberAsync(
             gameID, roundID);
@@ -91,92 +84,74 @@ public class PlayerAnswerService
         var answerJson = await _playerAnswerRepository.GetAnswerJsonAsync(
             gameID, roundID, userID);
 
-        if (string.IsNullOrEmpty(answerJson))
+        if (answerJson == null)
             throw new InvalidOperationException(
-                "Morate popuniti sva polja!");
+                "Morate prvo predati odgovore!");
 
-        var answers = JsonSerializer.Deserialize<PlayerAnswers>(answerJson);
+        var answers = JsonSerializer.Deserialize<PlayerAnswers>(
+            answerJson);
 
-        if (answers == null ||
-            answers.GameID != gameID ||
-            answers.RoundID != roundID ||
-            answers.UserID != userID)
-        {
-            throw new InvalidOperationException("Neispravni odgovori!");
-        }
-
-        if (string.IsNullOrWhiteSpace(answers.Country) ||
-            string.IsNullOrWhiteSpace(answers.City) ||
-            string.IsNullOrWhiteSpace(answers.Animal) ||
-            string.IsNullOrWhiteSpace(answers.River) ||
-            string.IsNullOrWhiteSpace(answers.Mountain))
-        {
+        if (answers == null)
             throw new InvalidOperationException(
-                "Morate popuniti svih pet polja!");
-        }
+                "Greška prilikom čitanja odgovora!");
 
-        string letter = round.Letter.Trim();
+        bool valid = await ValidateStopAnswersAsync(
+            answers, round.Letter);
 
-        if (!answers.Country.Trim().StartsWith(
-                letter, StringComparison.OrdinalIgnoreCase) ||
-            !answers.City.Trim().StartsWith(
-                letter, StringComparison.OrdinalIgnoreCase) ||
-            !answers.Animal.Trim().StartsWith(
-                letter, StringComparison.OrdinalIgnoreCase) ||
-            !answers.River.Trim().StartsWith(
-                letter, StringComparison.OrdinalIgnoreCase) ||
-            !answers.Mountain.Trim().StartsWith(
-                letter, StringComparison.OrdinalIgnoreCase))
-        {
+        if (!valid)
             throw new InvalidOperationException(
-                "Svi odgovori moraju pocinjati zadatim slovom!");
-        }
+                "Ne možete aktivirati STOP! Svi odgovori moraju biti tačni.");
 
-        bool countryValid = await _categoryRepository.IsValidWordAsync(
-            "drzava", answers.Country);
-
-        bool cityValid = await _categoryRepository.IsValidWordAsync(
-            "grad", answers.City);
-
-        bool animalValid = await _categoryRepository.IsValidWordAsync(
-            "zivotinja", answers.Animal);
-
-        bool riverValid = await _categoryRepository.IsValidWordAsync(
-            "reka", answers.River);
-
-        bool mountainValid = await _categoryRepository.IsValidWordAsync(
-            "planina", answers.Mountain);
-
-        if (!countryValid || !cityValid || !animalValid ||
-            !riverValid || !mountainValid)
-        {
-            throw new InvalidOperationException(
-                "Svi odgovori moraju biti tacni da biste zaustavili rundu!");
-        }
-
-        var result = await _playerAnswerRepository.StopRoundAsync(
-            gameID, roundID, userID, answerJson);
+        var result = await _gameRoundRepository.RequestStopAsync(
+            gameID, roundID, userID);
 
         if (result == -1)
-            throw new KeyNotFoundException("Partija ne postoji!");
-
-        if (result == -2)
-            throw new InvalidOperationException("Partija nije aktivna!");
-
-        if (result == -3)
             throw new KeyNotFoundException("Runda ne postoji!");
 
-        if (result == -4)
+        if (result == -2)
+            throw new InvalidOperationException("Niste član partije!");
+
+        if (result == -3)
             throw new InvalidOperationException("Runda nije aktivna!");
+    }
+    private async Task<bool> ValidateStopAnswersAsync(
+    PlayerAnswers answers, string letter)
+    {
+        if (string.IsNullOrWhiteSpace(answers.Country) ||
+            string.IsNullOrWhiteSpace(answers.City) ||
+            string.IsNullOrWhiteSpace(answers.River) ||
+            string.IsNullOrWhiteSpace(answers.Animal) ||
+            string.IsNullOrWhiteSpace(answers.Mountain))
+        {
+            return false;
+        }
 
-        if (result == -5)
-            throw new InvalidOperationException("Niste clan partije!");
+        var checks = new[]
+        {
+        ("drzava", answers.Country),
+        ("grad", answers.City),
+        ("reka", answers.River),
+        ("zivotinja", answers.Animal),
+        ("planina", answers.Mountain)
+    };
 
-        if (result == -6)
-            throw new InvalidOperationException("Odgovori nisu sacuvani!");
+        foreach (var check in checks)
+        {
+            string answer = check.Item2.Trim();
 
-        if (result == -7)
-            throw new InvalidOperationException(
-                "Odgovori su promenjeni. Pokusajte ponovo!");
+            if (!answer.StartsWith(
+                letter, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            bool valid = await _categoryRepository.IsValidWordAsync(
+                check.Item1, answer);
+
+            if (!valid)
+                return false;
+        }
+
+        return true;
     }
 }

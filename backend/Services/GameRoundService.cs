@@ -7,9 +7,11 @@ namespace NapredneBazePodataka1.Services;
 public class GameRoundService
 {
     private GameRoundRepository _gameRoundRepository;
-    public GameRoundService(GameRoundRepository gameRoundRepository)
+    private readonly GameRepository _gameRepository;
+    public GameRoundService(GameRoundRepository gameRoundRepository, GameRepository gameRepository)
     {
         _gameRoundRepository = gameRoundRepository;
+        _gameRepository = gameRepository;
     }
     public async Task<GameRound> CreateRoundAsync(GameRound round)
     {
@@ -31,6 +33,14 @@ public class GameRoundService
 
     public async Task<GameRound> CreateNextRoundAsync(int gameID)
     {
+        var game = await _gameRepository.GetByIdAsync(gameID);
+
+        if (game == null)
+            throw new KeyNotFoundException("Partija ne postoji!");
+
+        if (game.Status == "Finished")
+            throw new InvalidOperationException("Igra je završena!");
+
         string letters = "ABCDEFGHIJKLMNOPRSTUVZ";
 
         List<char> availableLetters = letters.ToList();
@@ -61,7 +71,10 @@ public class GameRoundService
             {
                 throw new InvalidOperationException("Parija nije aktivna!");
             }
-
+            if (result == -6)
+            {
+                throw new InvalidOperationException("Prethodna runda jos nije bodovana!");
+            }
             if (result > 0)
             {
                 return new GameRound
@@ -78,5 +91,12 @@ public class GameRoundService
 
         throw new InvalidOperationException("Sva slova su vec iskoriscena!");
     }
-
+    public async Task<int> RequestStopAsync(int gameID, int roundNumber, int userID)
+    {
+        return await _gameRoundRepository.RequestStopAsync(gameID, roundNumber, userID);
+    }
+    public async Task<bool> TryFinishRoundAsync(int gameID, int roundNumber)
+    {
+        return await _gameRoundRepository.TryFinishRoundAsync(gameID, roundNumber);
+    }
 }

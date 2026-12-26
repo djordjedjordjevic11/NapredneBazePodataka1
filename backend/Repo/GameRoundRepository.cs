@@ -155,20 +155,23 @@ public class GameRoundRepository
         if roundCount == 0 then
             return -2
         end
-
-        -- Prethodna runda mora biti završena
+        
         local previousRoundKey = ARGV[2] .. roundCount
         local previousStatus = redis.call('HGET', previousRoundKey, 'status')
 
         if previousStatus ~= 'Finished' then
-            return -2
+           return -2
         end
 
-        -- Provera da li je slovo već korišćeno
+        local previousScoredKey = previousRoundKey .. ':scored'
+
+        if redis.call('EXISTS', previousScoredKey) == 0 then
+           return -6
+        end
+ 
         if redis.call('SISMEMBER', KEYS[2], ARGV[1]) == 1 then
-            return -3
+           return -3
         end
-
         local roundNumber = roundCount + 1
         local roundKey = ARGV[2] .. roundNumber
 
@@ -204,5 +207,129 @@ public class GameRoundRepository
             });
 
         return (int)result;
+    }
+    public async Task<int> RequestStopAsync(int gameID, int roundNumber, int userID)
+    {
+        string roundKey = $"game:{gameID}:round:{roundNumber}";
+        string playersKey = $"game:{gameID}:players";
+        string answerKey=$"game:{gameID}:round:{roundNumber}:answers";
+
+        string script = @"
+        if redis.call('EXISTS', KEYS[1]) == 0 then
+            return -1
+        end
+
+        if redis.call('SISMEMBER', KEYS[2], ARGV[1]) == 0 then
+            return -2
+        end
+
+        local status = redis.call('HGET', KEYS[1], 'status')
+
+        if status ~= 'Playing' then
+            return -3
+        end
+       
+        if not redis.call('HGET', KEYS[3], ARGV[1]) then
+          return -4
+        end
+
+        local currentTime = tonumber(ARGV[2])
+        local stopEndsAt = currentTime + 10
+
+        redis.call('HSET', KEYS[1],
+            'status', 'Stopping',
+            'stopRequestedAt', currentTime,
+            'stopEndsAt', stopEndsAt,
+            'stoppedBy', ARGV[1])
+
+        return 1
+    ";
+
+        var result = await _database.ScriptEvaluateAsync(
+            script,
+            new RedisKey[]
+            {
+            roundKey,
+            playersKey,
+            answerKey
+            },
+            new RedisValue[]
+            {
+            userID,
+            DateTimeOffset.UtcNow.ToUnixTimeSeconds()
+            });
+
+        return (int)result;
+    }
+    public async Task<bool> TryFinishRoundAsync(int gameID, int roundNumber)
+    {
+        string roundKey = $"game:{gameID}:round:{roundNumber}";
+
+        string script = @"
+        if redis.call('EXISTS', KEYS[1]) == 0 then
+            return 0
+        end
+
+        local status = redis.call('HGET', KEYS[1], 'status')
+
+        if status ~= 'Stopping' then
+            return 0
+        end
+
+        local stopEndsAt = tonumber(
+            redis.call('HGET', KEYS[1], 'stopEndsAt')
+        )
+
+        local currentTime = tonumber(ARGV[1])
+
+        if currentTime < stopEndsAt then
+            return 0
+        end
+
+        redis.call('HSET', KEYS[1],
+            'status', 'Finished',
+            'finishedAt', ARGV[2])
+
+        return 1
+    ";
+
+        var result = await _database.ScriptEvaluateAsync(
+            script,
+            new RedisKey[] { roundKey },
+            new RedisValue[]
+            {
+            DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+            DateTime.UtcNow.ToString("O")
+            });
+
+        return (int)result == 1;
+    }
+    public async Task<List<(int GameID, int RoundNumber)>> GetStoppingRoundsAsync()
+    {
+        var stoppingRounds = new List<(int GameID, int RoundNumber)>();
+
+        var gameKeys = await _database.SetMembersAsync("games");
+
+        foreach (var game in gameKeys)
+        {
+            int gameID = (int)game;
+
+            var roundNumbers = await _database.ListRangeAsync(
+                $"game:{gameID}:rounds");
+
+            foreach (var number in roundNumbers)
+            {
+                int roundNumber = (int)number;
+
+                var round = await GetByNumberAsync(gameID, roundNumber);
+
+                if (round != null && round.Status == "Stopping")
+                {
+                    stoppingRounds.Add((gameID, roundNumber));
+                }
+            }
+        }
+
+        return stoppingRounds;
     }
 }
