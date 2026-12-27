@@ -212,7 +212,7 @@ public class GameRoundRepository
     {
         string roundKey = $"game:{gameID}:round:{roundNumber}";
         string playersKey = $"game:{gameID}:players";
-        string answerKey=$"game:{gameID}:round:{roundNumber}:answers";
+        string answerKey = $"game:{gameID}:round:{roundNumber}:answers";
 
         string script = @"
         if redis.call('EXISTS', KEYS[1]) == 0 then
@@ -260,6 +260,22 @@ public class GameRoundRepository
             });
 
         return (int)result;
+    }
+    public async Task<long?> GetStopEndsAtAsync(
+    int gameID,
+    int roundNumber)
+    {
+        string roundKey = $"game:{gameID}:round:{roundNumber}";
+
+        var value = await _database.HashGetAsync(
+            roundKey,
+            "stopEndsAt"
+        );
+
+        if (!value.HasValue)
+            return null;
+
+        return (long)value;
     }
     public async Task<bool> TryFinishRoundAsync(int gameID, int roundNumber)
     {

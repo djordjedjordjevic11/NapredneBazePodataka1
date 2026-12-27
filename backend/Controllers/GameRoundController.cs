@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
+using NapredneBazePodataka1.Hubs;
 using NapredneBazePodataka1.Services;
 
 namespace NapredneBazePodataka1.Controllers;
@@ -12,13 +14,15 @@ public class GameRoundController : ControllerBase
     private readonly GameService _gameService;
     private readonly ScoringService _scoringService;
     private readonly PlayerAnswerService _playerAnswerService;
-    public GameRoundController(GameRoundService gameRoundService, AuthService authService, GameService gameService, ScoringService scoringService, PlayerAnswerService playerAnswerService)
+    private readonly IHubContext<GameHub> _hubContext;
+    public GameRoundController(GameRoundService gameRoundService, AuthService authService, GameService gameService, ScoringService scoringService, PlayerAnswerService playerAnswerService, IHubContext<GameHub> hubContext)
     {
         _gameRoundService = gameRoundService;
         _authService = authService;
         _gameService = gameService;
-        _scoringService=scoringService;
-        _playerAnswerService=playerAnswerService;
+        _scoringService = scoringService;
+        _playerAnswerService = playerAnswerService;
+        _hubContext = hubContext;
     }
     [HttpGet("GetRounds/{gameID}")]
     public async Task<IActionResult> GetRounds([FromHeader(Name = "X-Token")] string? token, int gameID)
@@ -129,13 +133,32 @@ public class GameRoundController : ControllerBase
 
         try
         {
-           await _playerAnswerService.RequestStopAsync(gameID, roundNumber, user.ID);
+            await _playerAnswerService.RequestStopAsync(
+        gameID,
+        roundNumber,
+        user.ID
+    );
 
-            return Ok(new
+            var stopEndsAt = await _playerAnswerService.GetStopEndsAtAsync(
+                gameID,
+                roundNumber
+            );
+
+            if (stopEndsAt == null)
+                return BadRequest("Nije moguće pročitati STOP vreme!");
+
+            var response = new
             {
-                Message = "STOP je aktiviran! Ostali igraci imaju jos 10 sekundi.",
-                StopDuration = 10
-            });
+                message = "STOP je aktiviran!",
+                stoppedBy = user.UserName,
+                stopEndsAt = stopEndsAt.Value
+            };
+
+            await _hubContext.Clients
+                .Group($"game_{gameID}")
+                .SendAsync("StopActivated", response);
+
+            return Ok(response);
         }
         catch (Exception e)
         {

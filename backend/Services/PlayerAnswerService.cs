@@ -114,6 +114,15 @@ public class PlayerAnswerService
         if (result == -3)
             throw new InvalidOperationException("Runda nije aktivna!");
     }
+    public async Task<long?> GetStopEndsAtAsync(
+    int gameID,
+    int roundNumber)
+    {
+        return await _gameRoundRepository.GetStopEndsAtAsync(
+            gameID,
+            roundNumber
+        );
+    }
     private async Task<bool> ValidateStopAnswersAsync(
     PlayerAnswers answers, string letter)
     {

@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
+using NapredneBazePodataka1.Hubs;
 using NapredneBazePodataka1.Services;
 
 namespace NapredneBazePodataka1.Controllers;
@@ -10,11 +12,13 @@ public class GameController : ControllerBase
 {
     private readonly GameService _gameService;
     private readonly AuthService _authService;
+    private readonly IHubContext<GameHub> _hubContext;
 
-    public GameController(GameService gameService, AuthService authService)
+    public GameController(GameService gameService, AuthService authService, IHubContext<GameHub> hubContext)
     {
         _gameService = gameService;
         _authService = authService;
+        _hubContext=hubContext;
     }
     [HttpPost("CreateGame")]
     public async Task<IActionResult> CreateGame([FromHeader(Name = "X-Token")] string? token, [FromBody] string name)
@@ -53,6 +57,11 @@ public class GameController : ControllerBase
         try
         {
             await _gameService.JoinGameAsync(gameID, user.ID);
+
+
+            var room=await _gameService.GetGameRoomAsync(gameID);
+            await _hubContext.Clients.Group($"game_{gameID}").SendAsync("PlayerJoined", room);
+            
             return Ok("Uspesno ste se pridruzili partiji!");
         }
         catch (Exception e)
@@ -77,6 +86,7 @@ public class GameController : ControllerBase
         try
         {
           var response=await _gameService.StartGameAsync(gameID, user.ID);
+          await _hubContext.Clients.Group($"game_{gameID}").SendAsync("GameStarted", response);
           return Ok(response);
         }
         catch (Exception e)

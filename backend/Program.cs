@@ -3,6 +3,7 @@ using NapredneBazePodataka1.Repo;
 using StackExchange.Redis;
 using NapredneBazePodataka1.Services;
 using Microsoft.OpenApi.Models;
+using NapredneBazePodataka1.Hubs;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,38 +19,41 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(sp =>
 // CORS
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("CORS", policy =>
+    options.AddPolicy("AngularPolicy", policy =>
     {
-        policy.AllowAnyHeader()
+        policy.WithOrigins("http://localhost:4200")
+              .AllowAnyHeader()
               .AllowAnyMethod()
-              .AllowCredentials()
-              .WithOrigins(
-                  "http://localhost:5173",
-                  "https://localhost:5173",
-                  "http://127.0.0.1:5173",
-                  "https://127.0.0.1:5173"
-              );
+              .AllowCredentials();
     });
 });
 
 // Controllers
 builder.Services.AddControllers();
 
-builder.Services.AddScoped<UserRepository>();
+// SignalR
+builder.Services.AddSignalR();
 
-builder.Services.AddScoped<AuthService>();
+// Repositories
+builder.Services.AddScoped<UserRepository>();
 builder.Services.AddScoped<SessionRepository>();
-builder.Services.AddScoped<GameService>();
 builder.Services.AddScoped<GameRepository>();
 builder.Services.AddScoped<PlayerAnswerRepository>();
-builder.Services.AddScoped<PlayerAnswerService>();
 builder.Services.AddScoped<CategoryRepository>();
-builder.Services.AddScoped<CategoryService>();
 builder.Services.AddScoped<GameRoundRepository>();
-builder.Services.AddScoped<GameRoundService>();
 builder.Services.AddScoped<ScoringRepository>();
+
+// Services
+builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<GameService>();
+builder.Services.AddScoped<PlayerAnswerService>();
+builder.Services.AddScoped<CategoryService>();
+builder.Services.AddScoped<GameRoundService>();
 builder.Services.AddScoped<ScoringService>();
+
+// Background service
 builder.Services.AddHostedService<RoundBackgroundService>();
+
 // Swagger
 builder.Services.AddEndpointsApiExplorer();
 
@@ -61,18 +65,22 @@ builder.Services.AddSwaggerGen(c =>
         Version = "1.0"
     });
 });
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("AngularPolicy", policy =>
-    {
-        policy.WithOrigins("http://localhost:4200")
-              .AllowAnyHeader()
-              .AllowAnyMethod();
-    });
-});
+
 var app = builder.Build();
 
+// Middleware
+app.UseRouting();
+
 app.UseCors("AngularPolicy");
+
+app.UseHttpsRedirection();
+
+app.UseAuthorization();
+
+// Endpoints
+app.MapControllers();
+
+app.MapHub<GameHub>("/gameHub");
 
 // Swagger
 app.UseSwagger();
@@ -86,16 +94,6 @@ app.UseSwaggerUI(c =>
 
     c.ConfigObject.AdditionalItems["validatorUrl"] = "none";
 });
-
-app.UseRouting();
-
-app.UseCors("CORS");
-
-app.UseHttpsRedirection();
-
-app.UseAuthorization();
-
-app.MapControllers();
 
 // Pocetna ruta - Swagger
 app.MapGet("/", async context =>
