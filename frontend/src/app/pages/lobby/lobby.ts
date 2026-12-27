@@ -8,6 +8,7 @@ import { filter } from 'rxjs';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ofType } from '@ngrx/effects';
 import { AuthActions } from '../../core/auth/state/auth.actions';
+import { SignalrService } from '../../services/signalr.service';
 
 @Component({
     selector: 'app-lobby',
@@ -19,6 +20,7 @@ export class Lobby implements OnInit {
     private store = inject(Store);
     private router = inject(Router);
     private fb = inject(FormBuilder);
+    private signalrService=inject(SignalrService);
 
     games$ = this.store.select(selectGames);
     loading$ = this.store.select(selectLobbyLoading);
@@ -30,21 +32,35 @@ export class Lobby implements OnInit {
         name: ['', Validators.required]
     });
 
-    ngOnInit(): void {
-        this.store.dispatch(loadGames());
+   ngOnInit(): void {
+    this.store.dispatch(loadGames());
 
-        this.createdGame$.pipe(
-            filter(game => game !== null)
-        ).subscribe(game => {
-            this.router.navigate(['/game-room', game.id]);
-        });
-        this.joinedGameID$.pipe(
-            filter(gameID => gameID !== null)
-        ).subscribe(gameID => {
-            this.router.navigate(['/game-room', gameID]);
+    this.signalrService.startConnection().then(() => {
+
+        this.signalrService.onGameCreated(() => {
+            console.log('Nova partija je kreirana!');
+            this.store.dispatch(loadGames());
         });
 
-    }
+        this.signalrService.onGameUpdated(() => {
+            console.log('Lista partija je ažurirana!');
+            this.store.dispatch(loadGames());
+        });
+
+    });
+
+    this.createdGame$.pipe(
+        filter(game => game !== null)
+    ).subscribe(game => {
+        this.router.navigate(['/game-room', game.id]);
+    });
+
+    this.joinedGameID$.pipe(
+        filter(gameID => gameID !== null)
+    ).subscribe(gameID => {
+        this.router.navigate(['/game-room', gameID]);
+    });
+}
 
     refreshGames(): void {
         this.store.dispatch(loadGames());

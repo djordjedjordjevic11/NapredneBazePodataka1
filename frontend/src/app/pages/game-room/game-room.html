@@ -64,6 +64,8 @@
 
             @if (currentRound) {
             <h1>{{ currentRound.letter }}</h1>
+            } @else if (letter$ | async; as letter) {
+            <h1>{{ letter }}</h1>
             } @else {
             <p>Čekanje slova...</p>
             }
