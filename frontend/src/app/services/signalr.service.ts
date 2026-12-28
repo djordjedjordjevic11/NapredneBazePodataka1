@@ -119,7 +119,6 @@ export class SignalrService {
         this.hubConnection?.on('GameStarted', callback);
     }
 
-    // Prijem obaveštenja o aktiviranju STOP-a
     onStopActivated(callback: (response: any) => void): void {
         this.hubConnection?.on('StopActivated', callback);
     }
@@ -127,9 +126,21 @@ export class SignalrService {
     onRoundFinished(callback: (response: any) => void): void {
         this.hubConnection?.on('RoundFinished', callback);
     }
+
+    onNewRound(callback: (response: any) => void): void {
+        this.hubConnection?.on('NewRound', callback);
+    }
+
     stopConnection(): void {
         this.hubConnection?.stop();
         this.hubConnection = undefined;
         this.currentGameID = undefined;
+    }
+    onLeaderboardUpdated(callback: (response: any) => void): void {
+        this.hubConnection?.on('LeaderboardUpdated', callback);
+    }
+
+    onGameFinished(callback: (response: any) => void): void {
+        this.hubConnection?.on('GameFinished', callback);
     }
 }

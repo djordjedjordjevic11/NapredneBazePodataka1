@@ -44,6 +44,8 @@ export class GameRoom implements OnInit, OnDestroy {
   currentRound: GameRoundModel | null = null;
 
   stopping = false;
+  roundFinished = false;
+
   stopMessage = '';
   secondsLeft = 0;
 
@@ -52,8 +54,24 @@ export class GameRoom implements OnInit, OnDestroy {
   river = '';
   animal = '';
   mountain = '';
+
   stopPlayerName = '';
   answersSubmitted = false;
+
+  // Rang-lista koja se ažurira preko SignalR-a.
+  leaderboardPlayers: any[] = [];
+
+  // Podaci o završenoj partiji i pobedniku.
+  gameFinished = false;
+
+  winner: {
+    winnerID: number;
+    winnerUserName: string;
+    winnerName: string;
+    winnerLastName: string;
+    points: number;
+    message: string;
+  } | null = null;
 
   private countdownInterval: ReturnType<typeof setInterval> | null = null;
   private roundCheckInterval: ReturnType<typeof setInterval> | null = null;
@@ -71,7 +89,9 @@ export class GameRoom implements OnInit, OnDestroy {
 
     this.signalrService.onPlayerJoined(() => {
       console.log('NOVI IGRAČ SE PRIDRUŽIO!');
+
       this.store.dispatch(loadGameRoom({ gameID: this.gameID }));
+
       this.cdr.detectChanges();
     });
 
@@ -80,6 +100,7 @@ export class GameRoom implements OnInit, OnDestroy {
 
       this.store.dispatch(loadGameRoom({ gameID: this.gameID }));
       this.loadCurrentRound();
+
       this.cdr.detectChanges();
     });
 
@@ -90,6 +111,7 @@ export class GameRoom implements OnInit, OnDestroy {
       this.stopPlayerName = response.stoppedBy;
       this.stopMessage = `${response.stoppedBy} je aktivirao STOP!`;
 
+      // Runda još traje, ostali igrači mogu da predaju odgovore.
       this.startCountdown(response.stopEndsAt);
 
       this.cdr.detectChanges();
@@ -99,11 +121,67 @@ export class GameRoom implements OnInit, OnDestroy {
       console.log('RUNDA ZAVRŠENA:', response);
 
       this.stopping = true;
+      this.roundFinished = true;
       this.secondsLeft = 0;
+
       this.clearCountdown();
 
       this.stopMessage = response.message;
       this.answersSubmitted = true;
+
+      this.cdr.detectChanges();
+    });
+
+    // Prijem ažurirane rang-liste nakon bodovanja runde.
+    this.signalrService.onLeaderboardUpdated((response) => {
+      console.log('NOVA RANG LISTA:', response);
+
+      this.leaderboardPlayers = response.players;
+
+      this.cdr.detectChanges();
+    });
+
+    // Prijem informacije o pobedniku.
+    this.signalrService.onGameFinished((response) => {
+      console.log('PARTIJA ZAVRŠENA:', response);
+
+      this.gameFinished = true;
+      this.winner = response;
+
+      this.roundFinished = true;
+      this.stopping = true;
+      this.secondsLeft = 0;
+
+      this.clearCountdown();
+
+      this.stopMessage = '';
+
+      // Osvežavamo podatke o sobi.
+      this.store.dispatch(loadGameRoom({ gameID: this.gameID }));
+
+      this.cdr.detectChanges();
+    });
+
+    // Automatski prelazak na novu rundu.
+    this.signalrService.onNewRound((response) => {
+      console.log('NOVA RUNDA:', response);
+
+      this.stopping = false;
+      this.roundFinished = false;
+      this.secondsLeft = 0;
+
+      this.stopMessage = '';
+      this.stopPlayerName = '';
+
+      this.country = '';
+      this.city = '';
+      this.river = '';
+      this.animal = '';
+      this.mountain = '';
+
+      this.answersSubmitted = false;
+
+      this.clearCountdown();
 
       this.loadCurrentRound();
 
@@ -139,7 +217,7 @@ export class GameRoom implements OnInit, OnDestroy {
   }
 
   requestStop(): void {
-    if (!this.currentRound || this.stopping) {
+    if (!this.currentRound || this.stopping || this.roundFinished) {
       return;
     }
 
@@ -150,13 +228,16 @@ export class GameRoom implements OnInit, OnDestroy {
       next: (response) => {
         this.stopping = true;
         this.stopMessage = response.message;
+
         this.cdr.detectChanges();
       },
       error: (error) => {
         console.error('Greška pri aktiviranju STOP-a:', error);
 
         this.stopMessage = error.error || 'STOP nije mogao biti aktiviran.';
-        this.answersSubmitted = false;
+
+        // Ne poništavamo answersSubmitted.
+        // Igrač može da ispravi odgovore i ponovo pokuša.
 
         this.cdr.detectChanges();
       }
@@ -164,7 +245,7 @@ export class GameRoom implements OnInit, OnDestroy {
   }
 
   submitAnswers(): void {
-    if (!this.currentRound || this.answersSubmitted) {
+    if (!this.currentRound || this.roundFinished) {
       return;
     }
 
@@ -178,31 +259,23 @@ export class GameRoom implements OnInit, OnDestroy {
       mountain: this.mountain.trim()
     };
 
-    const allAnswersFilled =
-      answers.country !== '' &&
-      answers.city !== '' &&
-      answers.river !== '' &&
-      answers.animal !== '' &&
-      answers.mountain !== '';
-
-    if (!allAnswersFilled) {
-      this.stopMessage = 'Morate popuniti svih pet polja!';
-      this.cdr.detectChanges();
-      return;
-    }
-
     this.stopMessage = '';
 
     this.gameRoundService.saveAnswers(answers).subscribe({
       next: (response) => {
         console.log(response);
+
         this.answersSubmitted = true;
-        this.stopMessage = 'Odgovori su uspešno predati!';
+
+        this.stopMessage = 'Odgovori su predati! Možete ih ponovo menjati.';
+
         this.cdr.detectChanges();
       },
       error: (error) => {
         console.error('Greška pri predaji odgovora:', error);
+
         this.stopMessage = error.error || 'Predaja odgovora nije uspela. Pokušajte ponovo.';
+
         this.cdr.detectChanges();
       }
     });

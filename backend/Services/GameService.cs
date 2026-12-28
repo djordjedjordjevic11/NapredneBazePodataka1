@@ -1,3 +1,4 @@
+
 using NapredneBazePodataka1.Models;
 using System.Linq;
 using NapredneBazePodataka1.DTOs;
@@ -9,52 +10,58 @@ public class GameService
 {
     private readonly GameRepository _gameRepository;
     private readonly UserRepository _userRepository;
-    public GameService(GameRepository gameRepository, UserRepository userRepository)
+    private readonly ScoringRepository _scoringRepository;
+
+    public GameService(
+        GameRepository gameRepository,
+        UserRepository userRepository,
+        ScoringRepository scoringRepository)
     {
         _gameRepository = gameRepository;
         _userRepository = userRepository;
+        _scoringRepository = scoringRepository;
     }
+
     public async Task<bool> IsPlayerInGameAsync(int gameID, int userID)
     {
         return await _gameRepository.IsPlayerInGameAsync(gameID, userID);
     }
+
     public async Task<Game> CreateGameAsync(int userId, string name)
     {
         if (string.IsNullOrEmpty(name))
         {
             throw new ArgumentException("Morate uneti naziv partije");
         }
+
         var game = new Game
         {
             CreatorID = userId,
             Name = name.Trim(),
             Status = "Waiting"
         };
+
         var createdGame = await _gameRepository.CreateAsync(game);
         await _gameRepository.AddPlayerAsync(createdGame.ID, userId);
 
         return createdGame;
     }
+
     public async Task JoinGameAsync(int gameId, int userId)
     {
         var result = await _gameRepository.JoinGameAsync(gameId, userId);
-        if (result == -1)
-        {
-            throw new KeyNotFoundException("Partija ne postoji!");
-        }
-        if (result == -2)
-        {
-            throw new InvalidOperationException("Partija je pocela!");
-        }
-        if (result == 0)
-        {
-            throw new InvalidOperationException("Vec ste prikljuceni ovoj partiji!");
-        }
-        if (result == -3)
-        {
-            throw new InvalidOperationException("Partija je puna!");
-        }
 
+        if (result == -1)
+            throw new KeyNotFoundException("Partija ne postoji!");
+
+        if (result == -2)
+            throw new InvalidOperationException("Partija je pocela!");
+
+        if (result == 0)
+            throw new InvalidOperationException("Vec ste prikljuceni ovoj partiji!");
+
+        if (result == -3)
+            throw new InvalidOperationException("Partija je puna!");
     }
 
     public async Task<StartGameResponseDTO> StartGameAsync(int gameID, int userID)
@@ -75,9 +82,7 @@ public class GameService
                 gameID, userID, letter.ToString());
 
             if (result == -5)
-            {
                 continue;
-            }
 
             if (result == -1)
                 throw new KeyNotFoundException("Partija ne postoji!");
@@ -93,7 +98,6 @@ public class GameService
 
             if (result == 1)
             {
-
                 var user = await _userRepository.GetByIdAsync(userID);
 
                 return new StartGameResponseDTO
@@ -102,14 +106,14 @@ public class GameService
                     StartedByUserName = user!.UserName
                 };
             }
+
             if (result == -6)
-            {
                 throw new InvalidOperationException("Prva runda vec postoji!");
-            }
         }
 
         throw new InvalidOperationException("Sva slova su vec iskoriscena!");
     }
+
     public async Task<List<GameLobbyDTO>> GetAvailableGamesAsync()
     {
         var gamesIds = await _gameRepository.GetAllGamesIdsAsync();
@@ -123,9 +127,7 @@ public class GameService
             var game = await _gameRepository.GetByIdAsync(gameID);
 
             if (game == null || game.Status != "Waiting")
-            {
                 continue;
-            }
 
             var playersCount = await _gameRepository.GetPlayersCountAsync(gameID);
 
@@ -141,6 +143,7 @@ public class GameService
 
         return games;
     }
+
     public async Task<GameRoomDTO> GetGameRoomAsync(int gameID)
     {
         var game = await _gameRepository.GetByIdAsync(gameID);
@@ -149,6 +152,9 @@ public class GameService
         {
             throw new KeyNotFoundException("Partija ne postoji!");
         }
+
+        // Uzimamo stvarne bodove iz Redis Sorted Set-a.
+        var scores = await _scoringRepository.GetScoreAsync(gameID);
 
         var playersIDs = await _gameRepository.GetPlayersIdsAsync(gameID);
 
@@ -161,9 +167,10 @@ public class GameService
             var user = await _userRepository.GetByIdAsync(userID);
 
             if (user == null)
-            {
                 continue;
-            }
+
+            // Ako igrač još nema bodove, njegov rezultat je 0.
+            scores.TryGetValue(userID, out int points);
 
             players.Add(new GameRoomPlayerDTO
             {
@@ -172,9 +179,14 @@ public class GameService
                 Name = user.Name,
                 LastName = user.LastName,
                 IsCreator = user.ID == game.CreatorID,
-                Points = 0
+                Points = points
             });
         }
+
+        players = players
+            .OrderByDescending(p => p.Points)
+            .ThenBy(p => p.UserName)
+            .ToList();
 
         return new GameRoomDTO
         {

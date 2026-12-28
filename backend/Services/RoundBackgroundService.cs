@@ -16,7 +16,8 @@ public class RoundBackgroundService : BackgroundService
 
     public RoundBackgroundService(
         IServiceScopeFactory scopeFactory,
-        ILogger<RoundBackgroundService> logger, IHubContext<GameHub> hubContext)
+        ILogger<RoundBackgroundService> logger,
+        IHubContext<GameHub> hubContext)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
@@ -38,39 +39,125 @@ public class RoundBackgroundService : BackgroundService
                 var scoringService = scope.ServiceProvider
                     .GetRequiredService<ScoringService>();
 
+                var scoringRepository = scope.ServiceProvider
+                    .GetRequiredService<ScoringRepository>();
+
+                var gameRoundService = scope.ServiceProvider
+                    .GetRequiredService<GameRoundService>();
+
+                var gameService = scope.ServiceProvider
+                    .GetRequiredService<GameService>();
+
                 var stoppingRounds =
                     await roundRepository.GetStoppingRoundsAsync();
 
                 foreach (var round in stoppingRounds)
                 {
-                    bool finished = await roundRepository.TryFinishRoundAsync(
-                        round.GameID,
-                        round.RoundNumber);
-
-                    if (finished)
-                    {
-                        bool scored = await scoringService.ScoreRoundAsync(
+                    bool finished =
+                        await roundRepository.TryFinishRoundAsync(
                             round.GameID,
                             round.RoundNumber);
 
-                        if (scored)
+                    if (!finished)
+                        continue;
+
+                    bool scored = await scoringService.ScoreRoundAsync(
+                        round.GameID,
+                        round.RoundNumber);
+
+                    if (!scored)
+                        continue;
+
+                    // Obaveštavamo igrače da je runda završena.
+                    await _hubContext.Clients
+                        .Group($"game_{round.GameID}")
+                        .SendAsync("RoundFinished", new
+                        {
+                            gameID = round.GameID,
+                            roundNumber = round.RoundNumber,
+                            message = "Vreme je isteklo! Runda je završena."
+                        }, stoppingToken);
+
+                    // Učitavamo najnoviju rang-listu iz Redis-a.
+                    var gameRoom =
+                        await gameService.GetGameRoomAsync(round.GameID);
+
+                    await _hubContext.Clients
+                        .Group($"game_{round.GameID}")
+                        .SendAsync("LeaderboardUpdated", new
+                        {
+                            gameID = round.GameID,
+                            players = gameRoom.Players
+                        }, stoppingToken);
+
+                    _logger.LogInformation(
+                        "Rang-lista ažurirana za partiju {GameID}.",
+                        round.GameID);
+
+                    // Proveravamo da li postoji pobednik.
+                    bool hasWinner =
+                        await scoringRepository.HasWinnerAsync(round.GameID);
+
+                    if (hasWinner)
+                    {
+                        var winner = gameRoom.Players
+                            .OrderByDescending(p => p.Points)
+                            .FirstOrDefault(p => p.Points >= 100);
+
+                        if (winner != null)
                         {
                             await _hubContext.Clients
-    .Group($"game_{round.GameID}")
-    .SendAsync("RoundFinished", new
-    {
-        gameID = round.GameID,
-        roundNumber = round.RoundNumber,
-        message = "Vreme je isteklo! Runda je završena."
-    });
+                                .Group($"game_{round.GameID}")
+                                .SendAsync("GameFinished", new
+                                {
+                                    gameID = round.GameID,
+                                    winnerID = winner.UserID,
+                                    winnerUserName = winner.UserName,
+                                    winnerName = winner.Name,
+                                    winnerLastName = winner.LastName,
+                                    points = winner.Points,
+                                    message = $"Pobednik je {winner.UserName}!"
+                                }, stoppingToken);
 
                             _logger.LogInformation(
-                                "Runda {RoundNumber} igre {GameID} je završena i bodovana.",
-                                round.RoundNumber,
-                                round.GameID);
+                                "Pobednik partije {GameID} je {WinnerName} sa {Points} bodova.",
+                                round.GameID,
+                                winner.UserName,
+                                winner.Points);
                         }
+
+                        // Ne pokrećemo novu rundu ako postoji pobednik.
+                        continue;
                     }
+
+                    // Ako nema pobednika, pokrećemo sledeću rundu.
+                    var nextRound =
+                        await gameRoundService.CreateNextRoundAsync(
+                            round.GameID);
+
+                    await _hubContext.Clients
+                        .Group($"game_{round.GameID}")
+                        .SendAsync("NewRound", new
+                        {
+                            gameID = nextRound.GameID,
+                            roundID = nextRound.RoundID,
+                            roundNumber = nextRound.RoundNumber,
+                            letter = nextRound.Letter,
+                            status = nextRound.Status,
+                            message = "Nova runda je počela!"
+                        }, stoppingToken);
+
+                    _logger.LogInformation(
+                        "Nova runda {RoundNumber}, igra {GameID}, slovo {Letter}.",
+                        nextRound.RoundNumber,
+                        nextRound.GameID,
+                        nextRound.Letter);
                 }
+            }
+            catch (OperationCanceledException)
+                when (stoppingToken.IsCancellationRequested)
+            {
+                break;
             }
             catch (Exception ex)
             {
